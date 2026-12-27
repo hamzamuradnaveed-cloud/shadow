@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHADOW | shadow.com</title>
+  <style>
+    :root {
+      --bg-void: #000000;
+      --bg-surface: #0a0a0c;
+      --bg-elevated: #121216;
+      --border-subtle: #1e1e26;
+      --border-glow: #3f3f4e;
+      --text-primary: #f4f4f6;
+      --text-muted: #71717a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Tab Bar */
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-void);
+      padding: 8px 12px 0;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+      user-select: none;
+      overflow-x: auto;
+    }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-surface);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 8px 8px 0 0;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-bottom: none;
+      min-width: 135px;
+      max-width: 210px;
+      transition: 0.15s;
+    }
+
+    .tab.active {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .tab-title {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-close {
+      font-size: 15px;
+      opacity: 0.5;
+      border-radius: 4px;
+      padding: 0 5px;
+    }
+
+    .tab-close:hover {
+      opacity: 1;
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .new-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .new-tab-btn:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+    }
+
+    /* Navigation Bar */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-elevated);
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.15s;
+    }
+
+    .nav-btn:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .omnibox {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-void);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .omnibox span {
+      margin-left: 8px;
+      color: var(--text-primary);
+    }
+
+    .rand-btn {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .rand-btn:hover {
+      border-color: var(--border-glow);
+    }
+
+    /* Viewport */
+    .viewport-container {
+      flex: 1;
+      position: relative;
+      background-color: var(--bg-void);
+      overflow: hidden;
+    }
+
+    .tab-pane {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* Home Screen */
+    .home-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: radial-gradient(circle at top center, #101018 0%, #000000 68%);
+      padding: 24px 20px 80px;
+      overflow-y: auto;
+    }
+
+    /* Black Hole Emblem */
+    .black-hole-wrapper {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .accretion-ring {
+      position: absolute;
+      width: 114px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+      transform: rotate(-22deg);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .event-horizon {
+      width: 52px;
+      height: 52px;
+      background-color: #000000;
+      border-radius: 50%;
+      box-shadow: 0 0 20px 3px rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      z-index: 2;
+    }
+
+    .brand-title {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.32em;
+      margin-right: -0.32em;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .brand-subtitle {
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      margin-bottom: 16px;
+    }
+
+    /* Genre Filter Bar */
+    .filter-pills {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .pill-btn {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover,
+    .pill-btn.active {
+      color: var(--text-primary);
+      border-color: var(--border-glow);
+      background-color: var(--bg-elevated);
+    }
+
+    /* 200 Games Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 9px;
+      width: 100%;
+      max-width: 1160px;
+      content-visibility: auto;
+    }
+
+    .game-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      text-align: center;
+    }
+
+    .game-card:hover {
+      border-color: var(--border-glow);
+      background-color: var(--bg-elevated);
+      transform: translateY(-2px);
+    }
+
+    .game-icon {
+      font-size: 19px;
+    }
+
+    .game-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .game-desc {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .pin-btn {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      opacity: 0;
+    }
+
+    .game-card:hover .pin-btn {
+      opacity: 0.8;
+    }
+
+    .pin-btn:hover {
+      opacity: 1 !important;
+      color: #facc15;
+    }
+
+    /* Game Stage */
+    .game-stage {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #000000;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-hud {
+      position: absolute;
+      top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background-color: rgba(12, 12, 16, 0.92);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--text-muted);
+      z-index: 5;
+    }
+
+    .game-hud strong {
+      color: var(--text-primary);
+    }
+
+    /* Bottom Favourites Bar */
+    .favourites-dock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-elevated);
+      border-top: 1px solid var(--border-subtle);
+      padding: 7px 14px;
+      overflow-x: auto;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .dock-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding-right: 8px;
+      border-right: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .fav-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .fav-pill:hover {
+      border-color: var(--border-glow);
+      background-color: #18181f;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Tab Bar -->
+  <div class="tab-bar" id="tabBar">
+    <button class="new-tab-btn" id="addTabBtn" onclick="createTab()" title="New Tab">+</button>
+  </div>
+
+  <!-- Navigation Bar -->
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="goHome()" title="Home">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+      </svg>
+    </button>
+    <button class="nav-btn" onclick="reloadTab()" title="Restart Game">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+      </svg>
+    </button>
+    <div class="omnibox">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2">
+        <circle cx="12" cy="12" r="5" fill="#000"></circle>
+        <ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-25 12 12)"></ellipse>
+      </svg>
+      <span id="addressDisplay">https://shadow.com</span>
+    </div>
+    <button class="rand-btn" onclick="launchRandom()">🎲 Random Game</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <div class="viewport-container" id="viewportContainer"></div>
+
+  <!-- Bottom Favourites Bar -->
+  <footer class="favourites-dock" id="favouritesDock"></footer>
+  <script>
+    let tabs = [];
+    let activeTabId = null;
+    let tabCounter = 0;
+    let activeAnimId = null;
+    let activeFilter = "All";
+
+    // 20 Game Engines x 10 Unique Titles = 200 Built-In Offline Games
+    const baseEngines = [
+      { type: "singularity", cat: "Action", icon: "🕳️", names: ["Singularity", "Event Horizon", "Void Devourer", "Dark Matter", "Nebula Core", "Gravity Well", "Star Eater", "Eclipse Hole", "Cosmos Sink", "Abyssal Orb"] },
+      { type: "fps", cat: "Shooter", icon: "🎯", names: ["Voxel Arena", "Shadow Ops", "Neon Doom", "Cyber Breach", "Void Strike", "Bunker 3D", "Maze Hunter", "Pixel Sniper", "Sector 7 FPS", "Ghost Corridor"] },
+      { type: "racer", cat: "Racing", icon: "🏎️", names: ["Void Racer", "Midnight Drift", "Hyper Highway", "Neon Autobahn", "Apex Sprint", "Shadow GT", "Cyber Rally", "Turbo Lane", "Nightfall Run", "Velocity X"] },
+      { type: "breaker", cat: "Arcade", icon: "☄️", names: ["Void Breaker", "Plasma Smash", "Prism Shatter", "Neon Arkanoid", "Crystal Crush", "Orbital Wall", "Laser Bricks", "Star Smasher", "Core Buster", "Matrix Break"] },
+      { type: "snake", cat: "Arcade", icon: "🐍", names: ["Event Snake", "Cyber Viper", "Neon Python", "Void Worm", "Tron Serpent", "Grid Cobra", "Shadow Slither", "Plasma Boa", "Byte Snake", "Omega Worm"] },
+      { type: "pong", cat: "Sports", icon: "🏓", names: ["Shadow Pong", "Cyber Tennis", "Neon Paddle", "Void Rally", "Hyper Pong", "Zero-G Ping", "Laser Court", "Twin Pulse", "Binary Ball", "Astro Pong"] },
+      { type: "flappy", cat: "Action", icon: "🛸", names: ["Horizon Flappy", "Void Glider", "UFO Tunnel", "Gravity Flap", "Meteor Hopper", "Star Thruster", "Pulse Wing", "Dark Flyer", "Nova Bird", "Astro Flap"] },
+      { type: "tetris", cat: "Puzzle", icon: "🧱", names: ["Void Blocks", "Cyber Stack", "Neon Tetromino", "Shadow Matrix", "Gravity Drop", "Monolith Fit", "Pixel Wall", "Core Stacker", "Pulse Blocks", "Omega Drop"] },
+      { type: "invaders", cat: "Shooter", icon: "👾", names: ["Void Invaders", "Star Defender", "Alien Swarm", "Galactic Wall", "Plasma Turret", "Nebula Fleet", "Orbit Guard", "Cyber Galaga", "Laser Defense", "Cosmic Wave"] },
+      { type: "dodge", cat: "Action", icon: "🚀", names: ["Star Dodge", "Meteor Storm", "Asteroid Field", "Comet Rush", "Void Bullet", "Hyper Evasion", "Warp Hazard", "Nebula Drift", "Solar Flare", "Dark Barrage"] },
+      { type: "mines", cat: "Puzzle", icon: "💣", names: ["Void Mines", "Cyber Sweep", "Trap Grid", "Sensor Matrix", "Stealth Field", "Danger Zone", "Logic Detonator", "Binary Mines", "Shadow Grid", "Core Sweep"] },
+      { type: "2048", cat: "Puzzle", icon: "🔢", names: ["Shadow 2048", "Power Merge", "Binary Slide", "Exponent Grid", "Tile Fusion", "Quantum 2048", "Neon Numbers", "Matrix Merge", "Void Tiles", "Infinity Sum"] },
+      { type: "asteroids", cat: "Shooter", icon: "💫", names: ["Void Rocks", "Vector Space", "Orbital Blast", "Comet Crusher", "Deep Space 360", "Star Fighter", "Nova Spin", "Zero-G Shooter", "Galaxy Drift", "Astro Blast"] },
+      { type: "jumper", cat: "Action", icon: "🦘", names: ["Void Jump", "Cyber Hop", "Neon Ascent", "Sky Platforms", "Shadow Climber", "Gravity Leap", "Tower Bounce", "Pixel Spring", "Astro Jump", "Cloud Step"] },
+      { type: "runner", cat: "Action", icon: "🏃", names: ["Void Dino", "Shadow Sprint", "Cyber Dash", "Neon Hurdles", "Night Runner", "Spike Leap", "Pulse Dash", "Dark Track", "Hyper Run", "Metro Dash"] },
+      { type: "simon", cat: "Puzzle", icon: "🧠", names: ["Shadow Memory", "Pulse Sequence", "Neon Echo", "Mind Matrix", "Cyber Simon", "Signal Recall", "Void Pattern", "Synapse Test", "Echo Core", "Brain Wave"] },
+      { type: "whack", cat: "Arcade", icon: "⚡", names: ["Glitch Hit", "Target Reflex", "Cyber Whack", "Spark Tap", "Void Strike", "Pulse Clicker", "Flash Aim", "Neon Reflex", "Quick Tap", "Aim Trainer"] },
+      { type: "catch", cat: "Arcade", icon: "🧺", names: ["Star Catcher", "Photon Collect", "Energy Harvest", "Meteor Catch", "Void Bucket", "Orb Collector", "Plasma Drop", "Light Catch", "Nova Rain", "Shard Gather"] },
+      { type: "hockey", cat: "Sports", icon: "🏒", names: ["Void Hockey", "Cyber Puck", "Neon Rink", "Air Striker", "Laser Hockey", "Zero-G Rink", "Shadow Ice", "Plasma Puck", "Turbo Hockey", "Arena Ice"] },
+      { type: "clicker", cat: "Idle", icon: "🌌", names: ["Black Hole Idle", "Dark Energy", "Singularity Sim", "Matter Forge", "Cosmic Clicker", "Void Reactor", "Quantum Mine", "Star Factory", "Gravity Idle", "Omega Core"] }
+    ];
+
+    const allGames = [];
+    const palettes = ["#ffffff", "#a855f7", "#06b6d4", "#10b981", "#f59e0b", "#ec4899", "#3b82f6", "#ef4444", "#8b5cf6", "#14b8a6"];
+
+    baseEngines.forEach(eng => {
+      eng.names.forEach((title, idx) => {
+        allGames.push({
+          id: `${eng.type}_${idx}`,
+          slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          type: eng.type,
+          variant: idx,
+          name: title,
+          cat: eng.cat,
+          icon: eng.icon,
+          color: palettes[idx % palettes.length],
+          speed: 1 + idx * 0.12
+        });
+      });
+    });
+
+    let userFavourites = JSON.parse(localStorage.getItem("shadow_200_favs") || "null") || [
+      allGames[0],
+      allGames[10],
+      allGames[20],
+      allGames[40],
+      allGames[70],
+      allGames[110]
+    ];
+
+    function saveFavourites() {
+      localStorage.setItem("shadow_200_favs", JSON.stringify(userFavourites));
+      renderFavouritesDock();
+    }
+
+    function toggleFavourite(e, gameId) {
+      e.stopPropagation();
+      const idx = userFavourites.findIndex(f => f.id === gameId);
+      if (idx >= 0) {
+        userFavourites.splice(idx, 1);
+      } else {
+        const g = allGames.find(x => x.id === gameId);
+        if (g) userFavourites.push(g);
+      }
+      saveFavourites();
+    }
+
+    function renderFavouritesDock() {
+      const dock = document.getElementById("favouritesDock");
+      dock.innerHTML = `<div class="dock-label">★ Favourites</div>`;
+      userFavourites.forEach(g => {
+        const pill = document.createElement("div");
+        pill.className = "fav-pill";
+        pill.onclick = () => launchGame(g.id);
+        pill.innerHTML = `<span>${g.icon}</span><span>${g.name}</span>`;
+        dock.appendChild(pill);
+      });
+    }
+
+    function setFilter(cat) {
+      activeFilter = cat;
+      document.querySelectorAll(".pill-btn").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const grid = document.querySelector(`#pane-${activeTabId} .games-grid`);
+      if (!grid) return;
+      const list = activeFilter === "All" ? allGames : allGames.filter(g => g.cat === activeFilter);
+      const frag = document.createDocumentFragment();
+      list.forEach(g => {
+        const card = document.createElement("div");
+        card.className = "game-card";
+        card.onclick = () => launchGame(g.id);
+        card.innerHTML = `
+          <span class="pin-btn" onclick="toggleFavourite(event, '${g.id}')" title="Pin to Favourites">★</span>
+          <div class="game-icon">${g.icon}</div>
+          <div class="game-name">${g.name}</div>
+          <div class="game-desc">${g.cat} • Lv.${g.variant + 1}</div>
+        `;
+        frag.appendChild(card);
+      });
+      grid.innerHTML = "";
+      grid.appendChild(frag);
+    }
+
+    function launchRandom() {
+      const pick = allGames[Math.floor(Math.random() * allGames.length)];
+      if (pick) launchGame(pick.id);
+    }
+
+    function createTab() {
+      tabCounter++;
+      const id = "tab-" + tabCounter;
+      tabs.push({ id, title: "New Tab", gameId: null });
+
+      const tabEl = document.createElement("div");
+      tabEl.className = "tab";
+      tabEl.id = "btn-" + id;
+      tabEl.onclick = () => switchTab(id);
+      tabEl.innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="6" fill="#000"/>
+          <ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-25 12 12)"/>
+        </svg>
+        <span class="tab-title" id="title-${id}">New Tab</span>
+        <span class="tab-close" onclick="closeTab(event, '${id}')">×</span>
+      `;
+      document.getElementById("tabBar").insertBefore(tabEl, document.getElementById("addTabBtn"));
+
+      const pane = document.createElement("div");
+      pane.className = "tab-pane";
+      pane.id = "pane-" + id;
+      pane.innerHTML = `
+        <div class="home-screen" id="home-${id}">
+          <div class="black-hole-wrapper">
+            <div class="accretion-ring"></div>
+            <div class="event-horizon"></div>
+          </div>
+          <h1 class="brand-title">SHADOW</h1>
+          <p class="brand-subtitle">SHADOW.COM • 200 BUILT-IN GAMES</p>
+          <div class="filter-pills">
+            <button class="pill-btn active" data-cat="All" onclick="setFilter('All')">All (200)</button>
+            <button class="pill-btn" data-cat="Shooter" onclick="setFilter('Shooter')">Shooter (30)</button>
+            <button class="pill-btn" data-cat="Action" onclick="setFilter('Action')">Action (40)</button>
+            <button class="pill-btn" data-cat="Arcade" onclick="setFilter('Arcade')">Arcade (40)</button>
+            <button class="pill-btn" data-cat="Puzzle" onclick="setFilter('Puzzle')">Puzzle (40)</button>
+            <button class="pill-btn" data-cat="Racing" onclick="setFilter('Racing')">Racing (10)</button>
+            <button class="pill-btn" data-cat="Sports" onclick="setFilter('Sports')">Sports (20)</button>
+            <button class="pill-btn" data-cat="Idle" onclick="setFilter('Idle')">Idle (10)</button>
+          </div>
+          <div class="games-grid"></div>
+        </div>
+        <div class="game-stage" id="stage-${id}">
+          <div class="game-hud">
+            <span id="hint-${id}">Controls</span>
+            <strong id="score-${id}">Score: 0</strong>
+          </div>
+          <canvas id="canvas-${id}"></canvas>
+        </div>
+      `;
+      document.getElementById("viewportContainer").appendChild(pane);
+      switchTab(id);
+      renderGrid();
+    }
+
+    function switchTab(id) {
+      activeTabId = id;
+      document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+
+      document.getElementById("btn-" + id)?.classList.add("active");
+      document.getElementById("pane-" + id)?.classList.add("active");
+
+      const tab = tabs.find(t => t.id === id);
+      const g = tab && tab.gameId ? allGames.find(x => x.id === tab.gameId) : null;
+      document.getElementById("addressDisplay").textContent = g ? `https://shadow.com{g.slug}` : "https://shadow.com";
+      if (g) startEngine(id, g.id);
+      else renderGrid();
+    }
+
+    function closeTab(e, id) {
+      e.stopPropagation();
+      if (tabs.length <= 1) return;
+      const idx = tabs.findIndex(t => t.id === id);
+      tabs.splice(idx, 1);
+      document.getElementById("btn-" + id).remove();
+      document.getElementById("pane-" + id).remove();
+      if (activeTabId === id) switchTab(tabs[Math.max(0, idx - 1)].id);
+    }
+
+    function launchGame(gameId) {
+      const game = allGames.find(g => g.id === gameId);
+      const tab = tabs.find(t => t.id === activeTabId);
+      if (!game || !tab) return;
+      tab.gameId = gameId;
+      tab.title = game.name;
+      document.getElementById("title-" + tab.id).textContent = game.name;
+      document.getElementById("addressDisplay").textContent = `https://shadow.com{game.slug}`;
+      document.getElementById("home-" + tab.id).style.display = "none";
+      document.getElementById("stage-" + tab.id).style.display = "flex";
+      startEngine(tab.id, gameId);
+    }
+
+    function goHome() {
+      if (activeAnimId) cancelAnimationFrame(activeAnimId);
+      const tab = tabs.find(t => t.id === activeTabId);
+      if (!tab) return;
+      tab.gameId = null;
+      tab.title = "New Tab";
+      document.getElementById("title-" + tab.id).textContent = "New Tab";
+      document.getElementById("addressDisplay").textContent = "https://shadow.com";
+      document.getElementById("stage-" + tab.id).style.display = "none";
+      document.getElementById("home-" + tab.id).style.display = "flex";
+      renderGrid();
+    }
+
+    function reloadTab() {
+      const tab = tabs.find(t => t.id === activeTabId);
+      if (tab && tab.gameId) startEngine(tab.id, tab.gameId);
+    }
+
+    function startEngine(tabId, gameId) {
+      if (activeAnimId) cancelAnimationFrame(activeAnimId);
+      const game = allGames.find(g => g.id === gameId);
+      if (!game) return;
+
+      const canvas = document.getElementById("canvas-" + tabId);
+      const hint = document.getElementById("hint-" + tabId);
+      const scoreEl = document.getElementById("score-" + tabId);
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = canvas.parentElement.clientWidth || 860;
+      canvas.height = canvas.parentElement.clientHeight || 540;
+      const W = canvas.width, H = canvas.height, C = game.color, SPD = game.speed;
+      let score = 0;
+      scoreEl.textContent = "Score: 0";
+      canvas.onmousemove = null; canvas.onmousedown = null; window.onkeydown = null; window.onkeyup = null;
+
+      if (game.type === "singularity") {
+        hint.textContent = "Move mouse to absorb orbs";
+        let mass = 22, mx = W / 2, my = H / 2;
+        canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; };
+        const orbs = Array.from({ length: 45 + game.variant * 5 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 4 + 2.5 }));
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.fillRect(0, 0, W, H);
+          orbs.forEach(o => {
+            const dx = mx - o.x, dy = my - o.y, d = Math.hypot(dx, dy);
+            if (d < mass * 4.5 && d > 1) { o.x += (dx / d) * 2.4 * SPD; o.y += (dy / d) * 2.4 * SPD; }
+            if (d < mass) { score += 10; mass = Math.min(95, mass + 0.35); scoreEl.textContent = "Score: " + score; o.x = Math.random() * W; o.y = Math.random() * H; }
+            ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fillStyle = C; ctx.fill();
+          });
+          ctx.beginPath(); ctx.arc(mx, my, mass + 4, 0, Math.PI * 2); ctx.strokeStyle = C; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.beginPath(); ctx.arc(mx, my, mass, 0, Math.PI * 2); ctx.fillStyle = "#000"; ctx.fill();
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "fps") {
+        hint.textContent = "WASD Move • Left/Right Turn • Space Shoot";
+        const map = [[1,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,1],[1,0,1,0,0,0,1,0,0,1],[1,0,0,0,1,0,0,0,0,1],[1,0,0,0,0,0,0,1,0,1],[1,0,1,0,0,0,0,0,0,1],[1,0,0,0,0,1,0,0,0,1],[1,1,1,1,1,1,1,1,1,1]];
+        let px = 2.5, py = 2.5, pa = game.variant * 0.5, flash = 0, target = { x: 6.5, y: 5.5 }, keys = {};
+        window.onkeydown = e => {
+          keys[e.key.toLowerCase()] = true;
+          if (e.code === "Space") {
+            flash = 5;
+            const dx = target.x - px, dy = target.y - py;
+            const diff = Math.atan2(Math.sin(Math.atan2(dy, dx) - pa), Math.cos(Math.atan2(dy, dx) - pa));
+            if (Math.abs(diff) < 0.2) {
+              score += 100; scoreEl.textContent = "Score: " + score;
+              do { target.x = Math.floor(Math.random() * 8) + 1.5; target.y = Math.floor(Math.random() * 6) + 1.5; } while (map[Math.floor(target.y)][Math.floor(target.x)] === 1);
+            }
+          }
+        };
+        window.onkeyup = e => { keys[e.key.toLowerCase()] = false; };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          if (keys["arrowleft"]) pa -= 0.045; if (keys["arrowright"]) pa += 0.045;
+          let nx = px, ny = py;
+          if (keys["w"]) { nx += Math.cos(pa) * 0.06; ny += Math.sin(pa) * 0.06; }
+          if (keys["s"]) { nx -= Math.cos(pa) * 0.06; ny -= Math.sin(pa) * 0.06; }
+          if (keys["a"]) { nx += Math.sin(pa) * 0.05; ny -= Math.cos(pa) * 0.05; }
+          if (keys["d"]) { nx -= Math.sin(pa) * 0.05; ny += Math.cos(pa) * 0.05; }
+          if (map[Math.floor(py)][Math.floor(nx)] === 0) px = nx;
+          if (map[Math.floor(ny)][Math.floor(px)] === 0) py = ny;
+          ctx.fillStyle = "#08080a"; ctx.fillRect(0, 0, W, H / 2); ctx.fillStyle = "#121216"; ctx.fillRect(0, H / 2, W, H / 2);
+          const rays = 120, fov = Math.PI / 3, colW = W / rays;
+          for (let i = 0; i < rays; i++) {
+            const ra = pa - fov / 2 + (i / rays) * fov; let dist = 0, hit = false;
+            while (!hit && dist < 12) { dist += 0.06; const rx = Math.floor(px + Math.cos(ra) * dist), ry = Math.floor(py + Math.sin(ra) * dist); if (map[ry] && map[ry][rx] === 1) hit = true; }
+            const wallH = Math.min(H, H / (dist * Math.cos(ra - pa)));
+            ctx.globalAlpha = Math.max(0.15, 1 / (1 + dist * 0.3)); ctx.fillStyle = C; ctx.fillRect(i * colW, (H - wallH) / 2, colW + 1, wallH);
+          }
+          ctx.globalAlpha = 1;
+          const tdx = target.x - px, tdy = target.y - py, tDist = Math.hypot(tdx, tdy);
+          const tAngle = Math.atan2(Math.sin(Math.atan2(tdy, tdx) - pa), Math.cos(Math.atan2(tdy, tdx) - pa));
+          if (Math.abs(tAngle) < fov / 1.8) { const sx = (0.5 + tAngle / fov) * W, size = Math.min(200, (H / tDist) * 0.6); ctx.fillStyle = "#fff"; ctx.fillRect(sx - size / 2, H / 2 - size / 2, size, size); }
+          ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.moveTo(W / 2 - 10, H / 2); ctx.lineTo(W / 2 + 10, H / 2); ctx.moveTo(W / 2, H / 2 - 10); ctx.lineTo(W / 2, H / 2 + 10); ctx.stroke();
+          if (flash > 0) { ctx.fillStyle = C; ctx.beginPath(); ctx.arc(W / 2, H - 65, 35, 0, Math.PI * 2); ctx.fill(); flash--; }
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "racer") {
+        hint.textContent = "Left/Right Arrows or A/D to steer";
+        let lane = 0, obstacles = [{ lane: 0, z: 0.1 }];
+        window.onkeydown = e => { const k = e.key.toLowerCase(); if ((k === "arrowleft" || k === "a") && lane > -1) lane--; if ((k === "arrowright" || k === "d") && lane < 1) lane++; };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          const horizon = H * 0.35; ctx.strokeStyle = "#27272a";
+          [-1.5, -0.5, 0.5, 1.5].forEach(x => { ctx.beginPath(); ctx.moveTo(W / 2 + x * 40, horizon); ctx.lineTo(W / 2 + x * 260, H); ctx.stroke(); });
+          if (Math.random() < 0.025 * SPD) obstacles.push({ lane: Math.floor(Math.random() * 3) - 1, z: 0.05 });
+          obstacles.forEach((o, idx) => {
+            o.z += 0.015 * SPD;
+            const ox = W / 2 + o.lane * (40 + o.z * 180), oy = horizon + o.z * (H - horizon), ow = 20 + o.z * 85, oh = 12 + o.z * 45;
+            ctx.fillStyle = "#fff"; ctx.fillRect(ox - ow / 2, oy - oh, ow, oh);
+            if (o.z > 0.86 && o.z < 0.98 && o.lane === lane) { score = 0; obstacles = []; }
+            else if (o.z >= 1.05) { obstacles.splice(idx, 1); score += 25; scoreEl.textContent = "Score: " + score; }
+          });
+          ctx.fillStyle = C; ctx.fillRect(W / 2 + lane * 190 - 42, H - 55, 84, 34);
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "breaker") {
+        hint.textContent = "Move mouse to bounce orb";
+        let px = W / 2 - 55, ball = { x: W / 2, y: H - 60, vx: 4 * SPD, vy: -4 * SPD, r: 7 }, bricks = [];
+        canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(); px = Math.max(0, Math.min(W - 110, e.clientX - r.left - 55)); };
+        const cols = Math.floor((W - 80) / 76);
+        for (let r = 0; r < 4 + (game.variant % 3); r++) for (let c = 0; c < cols; c++) bricks.push({ x: 45 + c * 76, y: 70 + r * 26, w: 68, h: 18, alive: true });
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          ball.x += ball.vx; ball.y += ball.vy;
+          if (ball.x < ball.r || ball.x > W - ball.r) ball.vx *= -1;
+          if (ball.y < ball.r) ball.vy *= -1;
+          if (ball.y > H - 36 && ball.x > px && ball.x < px + 110) ball.vy = -Math.abs(ball.vy);
+          if (ball.y > H) { ball.x = W / 2; ball.y = H - 60; ball.vy = -4 * SPD; }
+          bricks.forEach(b => {
+            if (!b.alive) return;
+            if (ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) { b.alive = false; ball.vy *= -1; score += 20; scoreEl.textContent = "Score: " + score; }
+            ctx.fillStyle = C; ctx.fillRect(b.x, b.y, b.w, b.h);
+          });
+          ctx.fillStyle = "#fff"; ctx.fillRect(px, H - 26, 110, 10);
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "snake") {
+        hint.textContent = "Arrow Keys or WASD";
+        const g = 20, step = Math.max(2, 6 - Math.floor(game.variant / 2));
+        let snake = [{ x: 10, y: 10 }], dir = { x: 1, y: 0 }, food = { x: 16, y: 10 }, tick = 0;
+        window.onkeydown = e => {
+          const k = e.key.toLowerCase();
+          if ((k === "arrowup" || k === "w") && dir.y === 0) dir = { x: 0, y: -1 };
+          if ((k === "arrowdown" || k === "s") && dir.y === 0) dir = { x: 0, y: 1 };
+          if ((k === "arrowleft" || k === "a") && dir.x === 0) dir = { x: -1, y: 0 };
+          if ((k === "arrowright" || k === "d") && dir.x === 0) dir = { x: 1, y: 0 };
+        };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          if (++tick % step === 0) {
+            const head = { x: (snake[0].x + dir.x + Math.floor(W / g)) % Math.floor(W / g), y: (snake[0].y + dir.y + Math.floor(H / g)) % Math.floor(H / g) };
+            if (snake.some(s => s.x === head.x && s.y === head.y)) { snake = [{ x: 10, y: 10 }]; score = 0; }
+            else {
+              snake.unshift(head);
+              if (head.x === food.x && head.y === food.y) { score += 50; scoreEl.textContent = "Score: " + score; food = { x: Math.floor(Math.random() * (W / g)), y: Math.floor(Math.random() * (H / g)) }; }
+              else snake.pop();
+            }
+          }
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#fff"; ctx.fillRect(food.x * g, food.y * g, g - 2, g - 2);
+          ctx.fillStyle = C; snake.forEach(s => ctx.fillRect(s.x * g, s.y * g, g - 2, g - 2));
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "pong" || game.type === "hockey") {
+        hint.textContent = "Move mouse up & down";
+        let py = H / 2 - 45, ay = H / 2 - 45, bx = W / 2, by = H / 2, vx = 4.5 * SPD, vy = 3.5 * SPD;
+        canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(); py = e.clientY - r.top - 45; };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          if (game.type === "hockey") { ctx.strokeStyle = "#1e1e26"; ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); }
+          bx += vx; by += vy;
+          if (by < 8 || by > H - 8) vy *= -1;
+          ay += (by - (ay + 45)) * (0.06 + game.variant * 0.006);
+          if (bx < 36 && by > py && by < py + 90) { vx = Math.abs(vx) * 1.03; score += 10; scoreEl.textContent = "Score: " + score; }
+          if (bx > W - 36 && by > ay && by < ay + 90) vx = -Math.abs(vx);
+          if (bx < 0 || bx > W) { bx = W / 2; by = H / 2; vx = 4.5 * SPD; }
+          ctx.fillStyle = C; ctx.fillRect(20, py, 12, 90);
+          ctx.fillStyle = "#fff"; ctx.fillRect(W - 32, ay, 12, 90);
+          ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "flappy") {
+        hint.textContent = "Click or Press Space to thrust";
+        let y = H / 2, vy = 0, pipes = [{ x: W, gapY: H / 2 }];
+        const flap = () => { vy = -6.5; };
+        canvas.onmousedown = flap; window.onkeydown = e => { if (e.code === "Space") flap(); };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          vy += 0.34; y += vy;
+          if (pipes[pipes.length - 1].x < W - 270) pipes.push({ x: W, gapY: 120 + Math.random() * (H - 240) });
+          pipes.forEach(p => {
+            p.x -= 3.2 * SPD;
+            ctx.fillStyle = C; ctx.fillRect(p.x, 0, 50, p.gapY - 78); ctx.fillRect(p.x, p.gapY + 78, 50, H);
+            if (p.x < 140 && p.x + 50 > 110 && (y < p.gapY - 78 || y > p.gapY + 78)) { y = H / 2; vy = 0; pipes = [{ x: W, gapY: H / 2 }]; score = 0; }
+            if (p.x + 50 < 110 && !p.passed) { p.passed = true; score++; scoreEl.textContent = "Score: " + score; }
+          });
+          if (y < 0 || y > H) { y = H / 2; vy = 0; score = 0; }
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(125, y, 12, 0, Math.PI * 2); ctx.fill();
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "tetris") {
+        hint.textContent = "Left/Right Move • Up Rotate • Down Drop";
+        const cols = 10, rows = 20, sz = Math.floor((H - 100) / rows), ox = (W - cols * sz) / 2, oy = 70;
+        const board = Array.from({ length: rows }, () => Array(cols).fill(0));
+        const shapes = [[[1,1,1,1]], [[1,1],[1,1]], [[0,1,0],[1,1,1]], [[1,0,0],[1,1,1]], [[0,0,1],[1,1,1]]];
+        let cur = { m: shapes[0], x: 3, y: 0 }, tick = 0, dropRate = Math.max(8, 22 - game.variant);
+        const valid = (m, nx, ny) => m.every((r, dy) => r.every((v, dx) => !v || (board[ny + dy] && board[ny + dy][nx + dx] === 0)));
+        window.onkeydown = e => {
+          if (e.key === "ArrowLeft" && valid(cur.m, cur.x - 1, cur.y)) cur.x--;
+          if (e.key === "ArrowRight" && valid(cur.m, cur.x + 1, cur.y)) cur.x++;
+          if (e.key === "ArrowDown" && valid(cur.m, cur.x, cur.y + 1)) cur.y++;
+          if (e.key === "ArrowUp") { const rot = cur.m[0].map((_, i) => cur.m.map(r => r[i]).reverse()); if (valid(rot, cur.x, cur.y)) cur.m = rot; }
+        };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          if (++tick % dropRate === 0) {
+            if (valid(cur.m, cur.x, cur.y + 1)) cur.y++;
+            else {
+              cur.m.forEach((r, dy) => r.forEach((v, dx) => { if (v && board[cur.y + dy]) board[cur.y + dy][cur.x + dx] = 1; }));
+              for (let r = rows - 1; r >= 0; r--) if (board[r].every(v => v)) { board.splice(r, 1); board.unshift(Array(cols).fill(0)); score += 100; scoreEl.textContent = "Score: " + score; r++; }
+              cur = { m: shapes[Math.floor(Math.random() * shapes.length)], x: 3, y: 0 };
+              if (!valid(cur.m, cur.x, cur.y)) { board.forEach(r => r.fill(0)); score = 0; }
+            }
+          }
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = "#27272a"; ctx.strokeRect(ox, oy, cols * sz, rows * sz);
+          board.forEach((r, y) => r.forEach((v, x) => { if (v) { ctx.fillStyle = C; ctx.fillRect(ox + x * sz + 1, oy + y * sz + 1, sz - 2, sz - 2); } }));
+          cur.m.forEach((r, y) => r.forEach((v, x) => { if (v) { ctx.fillStyle = "#fff"; ctx.fillRect(ox + (cur.x + x) * sz + 1, oy + (cur.y + y) * sz + 1, sz - 2, sz - 2); } }));
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "invaders") {
+        hint.textContent = "Move mouse to aim • Click to fire";
+        let sx = W / 2, bullets = [], enemies = [], dir = 1.5 * SPD;
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) enemies.push({ x: 100 + c * 55, y: 70 + r * 38, alive: true });
+        canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(); sx = e.clientX - r.left; };
+        canvas.onmousedown = () => bullets.push({ x: sx, y: H - 45 });
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          let edge = false;
+          enemies.forEach(en => { if (!en.alive) return; en.x += dir; if (en.x < 30 || en.x > W - 30) edge = true; ctx.fillStyle = C; ctx.fillRect(en.x - 14, en.y - 10, 28, 20); });
+          if (edge) { dir *= -1; enemies.forEach(en => en.y += 14); }
+          bullets.forEach((b, bi) => {
+            b.y -= 8; ctx.fillStyle = "#fff"; ctx.fillRect(b.x - 2, b.y, 4, 12);
+            enemies.forEach(en => { if (en.alive && Math.abs(b.x - en.x) < 16 && Math.abs(b.y - en.y) < 12) { en.alive = false; bullets.splice(bi, 1); score += 50; scoreEl.textContent = "Score: " + score; } });
+          });
+          ctx.fillStyle = "#fff"; ctx.fillRect(sx - 20, H - 35, 40, 14);
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "dodge") {
+        hint.textContent = "Move mouse to dodge meteors";
+        let ship = { x: W / 2, y: H - 80 };
+        canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(); ship.x = e.clientX - r.left; ship.y = e.clientY - r.top; };
+        const rocks = Array.from({ length: 24 + game.variant * 3 }, () => ({ x: Math.random() * W, y: Math.random() * -H, r: Math.random() * 14 + 8, s: (Math.random() * 3 + 2.5) * SPD }));
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(0, 0, W, H);
+          if (++score % 10 === 0) scoreEl.textContent = "Score: " + Math.floor(score / 10);
+          rocks.forEach(rk => {
+            rk.y += rk.s; if (rk.y > H + 20) { rk.y = -20; rk.x = Math.random() * W; }
+            if (Math.hypot(ship.x - rk.x, ship.y - rk.y) < rk.r + 10) { score = 0; rk.y = -20; }
+            ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.fillStyle = "#3f3f4e"; ctx.fill();
+          });
+          ctx.beginPath(); ctx.arc(ship.x, ship.y, 10, 0, Math.PI * 2); ctx.fillStyle = C; ctx.fill();
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "mines") {
+        hint.textContent = "Click tiles to clear safe cells";
+        const sz = 32, cols = 14, rows = 12, ox = (W - cols * sz) / 2, oy = 80;
+        const grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ mine: Math.random() < (0.12 + game.variant * 0.015), open: false, count: 0 })));
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          let n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (grid[r + dr]?.[c + dc]?.mine) n++;
+          grid[r][c].count = n;
+        }
+        function draw() {
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const cell = grid[r][c], x = ox + c * sz, y = oy + r * sz;
+            ctx.fillStyle = cell.open ? "#121216" : "#27272a"; ctx.fillRect(x + 1, y + 1, sz - 2, sz - 2);
+            if (cell.open) {
+              if (cell.mine) { ctx.fillStyle = "#ef4444"; ctx.fillText("💣", x + sz / 2, y + sz / 2); }
+              else if (cell.count > 0) { ctx.fillStyle = C; ctx.fillText(cell.count, x + sz / 2, y + sz / 2); }
+            }
+          }
+        }
+        canvas.onmousedown = e => {
+          const rect = canvas.getBoundingClientRect(), c = Math.floor((e.clientX - rect.left - ox) / sz), r = Math.floor((e.clientY - rect.top - oy) / sz);
+          if (grid[r]?.[c] && !grid[r][c].open) {
+            grid[r][c].open = true;
+            if (grid[r][c].mine) { grid.forEach(row => row.forEach(cell => cell.open = true)); score = 0; }
+            else { score += 15; scoreEl.textContent = "Score: " + score; }
+            draw();
+          }
+        };
+        draw();
+      }
+      else if (game.type === "2048") {
+        hint.textContent = "Use Arrow Keys to slide & merge tiles";
+        const sz = 85, ox = (W - 4 * sz) / 2, oy = 90;
+        let board = Array.from({ length: 4 }, () => Array(4).fill(0));
+        const spawn = () => { const empty = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!board[r][c]) empty.push([r, c]); if (empty.length) { const [r, c] = empty[Math.floor(Math.random() * empty.length)]; board[r][c] = Math.random() < 0.9 ? 2 : 4; } };
+        spawn(); spawn();
+        function draw() {
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+            const v = board[r][c]; ctx.fillStyle = v ? "#1e1e26" : "#0e0e12"; ctx.fillRect(ox + c * sz + 4, oy + r * sz + 4, sz - 8, sz - 8);
+            if (v) { ctx.fillStyle = C; ctx.fillText(v, ox + c * sz + sz / 2, oy + r * sz + sz / 2); }
+          }
+        }
+        const slide = row => { let arr = row.filter(v => v); for (let i = 0; i < arr.length - 1; i++) if (arr[i] === arr[i + 1]) { arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1); } while (arr.length < 4) arr.push(0); return arr; };
+        window.onkeydown = e => {
+          const prev = JSON.stringify(board);
+          if (e.key === "ArrowLeft") board = board.map(r => slide(r));
+          if (e.key === "ArrowRight") board = board.map(r => slide(r.reverse()).reverse());
+          if (e.key === "ArrowUp") for (let c = 0; c < 4; c++) { const col = slide([board[0][c], board[1][c], board[2][c], board[3][c]]); for (let r = 0; r < 4; r++) board[r][c] = col[r]; }
+          if (e.key === "ArrowDown") for (let c = 0; c < 4; c++) { const col = slide([board[3][c], board[2][c], board[1][c], board[0][c]]).reverse(); for (let r = 0; r < 4; r++) board[r][c] = col[r]; }
+          if (JSON.stringify(board) !== prev) { spawn(); scoreEl.textContent = "Score: " + score; draw(); }
+        };
+        draw();
+      }
+      else if (game.type === "asteroids") {
+        hint.textContent = "Left/Right Rotate • Up Thrust • Space Shoot";
+        let ship = { x: W / 2, y: H / 2, a: 0, vx: 0, vy: 0 }, shots = [], keys = {};
+        let rocks = Array.from({ length: 8 + game.variant }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, r: 22 }));
+        window.onkeydown = e => { keys[e.key.toLowerCase()] = true; if (e.code === "Space") shots.push({ x: ship.x, y: ship.y, vx: Math.cos(ship.a) * 8, vy: Math.sin(ship.a) * 8, life: 55 }); };
+        window.onkeyup = e => { keys[e.key.toLowerCase()] = false; };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          if (keys["arrowleft"] || keys["a"]) ship.a -= 0.07;
+          if (keys["arrowright"] || keys["d"]) ship.a += 0.07;
+          if (keys["arrowup"] || keys["w"]) { ship.vx += Math.cos(ship.a) * 0.2; ship.vy += Math.sin(ship.a) * 0.2; }
+          ship.x = (ship.x + ship.vx + W) % W; ship.y = (ship.y + ship.vy + H) % H;
+          shots.forEach((s, i) => { s.x = (s.x + s.vx + W) % W; s.y = (s.y + s.vy + H) % H; s.life--; ctx.fillStyle = "#fff"; ctx.fillRect(s.x - 2, s.y - 2, 4, 4); if (s.life <= 0) shots.splice(i, 1); });
+          rocks.forEach(rk => {
+            rk.x = (rk.x + rk.vx + W) % W; rk.y = (rk.y + rk.vy + H) % H; ctx.strokeStyle = C; ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.stroke();
+            shots.forEach((s, si) => { if (Math.hypot(s.x - rk.x, s.y - rk.y) < rk.r) { shots.splice(si, 1); rk.x = Math.random() * W; rk.y = 0; score += 40; scoreEl.textContent = "Score: " + score; } });
+          });
+          ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a); ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, -9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.stroke(); ctx.restore();
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "jumper") {
+        hint.textContent = "Move mouse left & right to bounce higher";
+        let px = W / 2, py = H - 100, vy = -10, plats = Array.from({ length: 10 }, (_, i) => ({ x: Math.random() * (W - 90), y: H - i * 65 }));
+        canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(); px = e.clientX - r.left; };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          vy += 0.35; py += vy;
+          if (py < H / 2) { const diff = H / 2 - py; py = H / 2; score += Math.floor(diff); scoreEl.textContent = "Score: " + score; plats.forEach(p => { p.y += diff; if (p.y > H) { p.y = 0; p.x = Math.random() * (W - 90); } }); }
+          plats.forEach(p => { if (vy > 0 && px > p.x - 10 && px < p.x + 95 && py + 12 > p.y && py + 12 < p.y + 18) vy = -11 * Math.min(1.3, SPD); ctx.fillStyle = C; ctx.fillRect(p.x, p.y, 85, 10); });
+          if (py > H) { py = H - 100; vy = -11; score = 0; }
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "runner") {
+        hint.textContent = "Click or Press Space to jump spikes";
+        let y = H - 90, vy = 0, spikes = [{ x: W }];
+        const jump = () => { if (y >= H - 90) vy = -12; };
+        canvas.onmousedown = jump; window.onkeydown = e => { if (e.code === "Space" || e.key === "ArrowUp") jump(); };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = "#27272a"; ctx.beginPath(); ctx.moveTo(0, H - 60); ctx.lineTo(W, H - 60); ctx.stroke();
+          vy += 0.6; y = Math.min(H - 90, y + vy);
+          if (spikes[spikes.length - 1].x < W - (260 + Math.random() * 180)) spikes.push({ x: W });
+          spikes.forEach(s => { s.x -= 6 * SPD; ctx.fillStyle = C; ctx.fillRect(s.x, H - 92, 22, 32); if (s.x < 130 && s.x + 22 > 100 && y + 30 > H - 92) { score = 0; spikes = [{ x: W }]; } });
+          if (++score % 8 === 0) scoreEl.textContent = "Score: " + Math.floor(score / 8);
+          ctx.fillStyle = "#fff"; ctx.fillRect(100, y, 28, 30);
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "simon") {
+        hint.textContent = "Click the lit tiles in sequence";
+        const sz = 110, ox = (W - 2 * sz) / 2, oy = (H - 2 * sz) / 2, colors = ["#a855f7", "#06b6d4", "#10b981", "#f59e0b"];
+        let seq = [], player = [], lit = -1, lock = true;
+        function nextRound() {
+          player = []; lock = true; seq.push(Math.floor(Math.random() * 4));
+          let i = 0; const iv = setInterval(() => { lit = seq[i]; draw(); setTimeout(() => { lit = -1; draw(); }, 300); if (++i >= seq.length) { clearInterval(iv); lock = false; } }, 550);
+        }
+        function draw() {
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          for (let i = 0; i < 4; i++) { const x = ox + (i % 2) * sz, y = oy + Math.floor(i / 2) * sz; ctx.globalAlpha = lit === i ? 1 : 0.3; ctx.fillStyle = colors[i]; ctx.fillRect(x + 6, y + 6, sz - 12, sz - 12); }
+          ctx.globalAlpha = 1;
+        }
+        canvas.onmousedown = e => {
+          if (lock) return;
+          const r = canvas.getBoundingClientRect(), c = Math.floor((e.clientX - r.left - ox) / sz), row = Math.floor((e.clientY - r.top - oy) / sz);
+          if (c >= 0 && c < 2 && row >= 0 && row < 2) {
+            const idx = row * 2 + c; lit = idx; draw(); setTimeout(() => { lit = -1; draw(); }, 180); player.push(idx);
+            if (player[player.length - 1] !== seq[player.length - 1]) { seq = []; score = 0; scoreEl.textContent = "Score: 0"; setTimeout(nextRound, 600); }
+            else if (player.length === seq.length) { score += 50; scoreEl.textContent = "Score: " + score; setTimeout(nextRound, 600); }
+          }
+        };
+        draw(); setTimeout(nextRound, 400);
+      }
+      else if (game.type === "whack") {
+        hint.textContent = "Click the glowing target fast";
+        let tx = W / 2, ty = H / 2, r = Math.max(16, 36 - game.variant * 2);
+        function draw() { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fillStyle = C; ctx.fill(); ctx.beginPath(); ctx.arc(tx, ty, r * 0.4, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); }
+        canvas.onmousedown = e => { const rect = canvas.getBoundingClientRect(); if (Math.hypot(e.clientX - rect.left - tx, e.clientY - rect.top - ty) <= r) { score += 25; scoreEl.textContent = "Score: " + score; tx = 60 + Math.random() * (W - 120); ty = 90 + Math.random() * (H - 150); draw(); } };
+        draw();
+      }
+      else if (game.type === "catch") {
+        hint.textContent = "Move mouse to catch falling shards";
+        let bx = W / 2, items = [{ x: Math.random() * W, y: 0 }];
+        canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(); bx = e.clientX - r.left; };
+        (function loop() {
+          if (activeTabId !== tabId) return;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          if (Math.random() < 0.04 * SPD) items.push({ x: Math.random() * (W - 40) + 20, y: 0 });
+          items.forEach((it, i) => {
+            it.y += 4.5 * SPD; ctx.beginPath(); ctx.arc(it.x, it.y, 8, 0, Math.PI * 2); ctx.fillStyle = C; ctx.fill();
+            if (it.y > H - 45 && Math.abs(it.x - bx) < 55) { items.splice(i, 1); score += 15; scoreEl.textContent = "Score: " + score; }
+            else if (it.y > H) items.splice(i, 1);
+          });
+          ctx.fillStyle = "#fff"; ctx.fillRect(bx - 50, H - 35, 100, 14);
+          activeAnimId = requestAnimationFrame(loop);
+        })();
+      }
+      else if (game.type === "clicker") {
+        hint.textContent = "Click the Black Hole • Space = Upgrade (50)";
+        let mass = 1, autoRate = game.variant;
+        function draw() {
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          const rad = Math.min(130, 45 + Math.log2(score + 2) * 6);
+          ctx.beginPath(); ctx.arc(W / 2, H / 2, rad + 8, 0, Math.PI * 2); ctx.strokeStyle = C; ctx.lineWidth = 4; ctx.stroke();
+          ctx.beginPath(); ctx.arc(W / 2, H / 2, rad, 0, Math.PI * 2); ctx.fillStyle = "#09090b"; ctx.fill();
+        }
+        canvas.onmousedown = () => { score += mass; scoreEl.textContent = `Matter: ${score} (+${autoRate}/click)`; draw(); };
+        window.onkeydown = e => { if (e.code === "Space" && score >= 50) { score -= 50; mass += 2; scoreEl.textContent = `Matter: ${score} (+${mass}/click)`; draw(); } };
+        draw();
+      }
+    }
+
+    renderFavouritesDock();
+    createTab();
+  </script>
+</body>
+</html>
