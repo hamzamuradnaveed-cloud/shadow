@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SHADOW | shadow.com</title>
-  <style>
+  <title>Shadow Game Platform • 1,000 Games</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23000000'/%3E%3Cellipse cx='32' cy='32' rx='28' ry='8.5' fill='none' stroke='%23ffffff' stroke-width='2.5' transform='rotate(-22 32 32)'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23000000' stroke='%23ffffff' stroke-width='1.8'/%3E%3C/svg%3E" />
+  <style id="dynamicThemeVars">
     :root {
       --bg-void: #000000;
       --bg-surface: #0a0a0c;
@@ -13,1061 +14,518 @@
       --border-glow: #3f3f4e;
       --text-primary: #f4f4f6;
       --text-muted: #71717a;
-      --accent: #a855f7;
+      --accent: #ffffff;
+      --accent-glow: rgba(255, 255, 255, 0.35);
+      --star-rgb: 255, 255, 255;
     }
+  
+    #gameStage.active { display: flex !important; position: fixed !important; top: 86px !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: calc(100vh - 86px) !important; z-index: 15 !important; background: #050508 !important; }
+    #gameFrame { display: block !important; flex: 1 !important; width: 100% !important; height: calc(100vh - 115px) !important; min-height: 480px !important; border: none !important; background: #050508 !important; }
+  </style>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    body { background-color: var(--bg-void); color: var(--text-primary); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    #starfield { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .tab-strip { position: relative; z-index: 6; display: flex; align-items: center; gap: 4px; background-color: #050507; padding: 6px 10px 0; border-bottom: 1px solid var(--border-subtle); overflow-x: auto; }
+    .browser-tab { display: flex; align-items: center; justify-content: flex-end; width: 64px; height: 30px; padding: 6px 8px; border-radius: 10px 10px 0 0; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-bottom: none; cursor: pointer; user-select: none; transition: all 0.15s; }
+    .browser-tab:hover { background: var(--bg-elevated); }
+    .browser-tab.active { background: rgba(18, 18, 22, 0.96); border-color: var(--accent); }
+    .tab-close { font-size: 13px; line-height: 1; padding: 2px 5px; border-radius: 50%; color: var(--text-muted); }
+    .tab-close:hover { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    .new-tab-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); font-size: 16px; font-weight: 700; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-bottom: 3px; }
+    .new-tab-btn:hover { color: var(--text-primary); background: var(--bg-elevated); border-color: var(--border-subtle); }
+    .nav-bar { position: relative; z-index: 5; display: flex; align-items: center; gap: 8px; background-color: rgba(18, 18, 22, 0.96); backdrop-filter: blur(10px); padding: 8px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+    .nav-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); cursor: pointer; padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 5px; font-size: 12px; transition: all 0.15s; }
+    .nav-btn:hover { color: var(--text-primary); background-color: var(--bg-surface); border-color: var(--border-subtle); }
+    .nav-btn.active { color: var(--accent); border-color: var(--accent); background-color: rgba(255, 255, 255, 0.05); }
+    .omnibox { flex: 1; min-width: 180px; display: flex; align-items: center; background-color: var(--bg-void); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--text-muted); }
+    .omnibox:focus-within { border-color: var(--accent); }
+    .omnibox input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-primary); margin-left: 8px; font-size: 13px; }
+    .theme-dots { display: flex; align-items: center; gap: 6px; padding: 0 6px; }
+    .theme-dot { width: 14px; height: 14px; border-radius: 50%; cursor: pointer; border: 1.5px solid rgba(255, 255, 255, 0.3); transition: transform 0.15s; }
+    .theme-dot:hover { transform: scale(1.2); }
+    .workspace { flex: 1; position: relative; z-index: 1; display: flex; overflow: hidden; }
+    .main-column { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .lobby-header { display: flex; flex-direction: column; align-items: center; padding: 18px 20px 12px; text-align: center; }
+    .black-hole-stage { position: relative; width: 90px; height: 80px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+    @keyframes pulseRing { 0%, 100% { transform: rotate(-22deg) scale(1); box-shadow: 0 0 20px var(--accent-glow); } 50% { transform: rotate(-19deg) scale(1.06); box-shadow: 0 0 36px var(--accent-glow); } }
+    .accretion-ring { position: absolute; width: 108px; height: 26px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: pulseRing 4.5s ease-in-out infinite; }
+    .event-horizon { width: 44px; height: 44px; background-color: #000000; border-radius: 50%; border: 1.5px solid var(--accent); box-shadow: 0 0 24px 6px var(--accent-glow); z-index: 2; }
+    .brand-title { font-size: 24px; font-weight: 800; letter-spacing: 0.14em; color: var(--text-primary); text-transform: uppercase; }
+    .genre-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 0 20px 14px; }
+    .genre-pill { background-color: rgba(18, 18, 22, 0.85); border: 1px solid var(--border-subtle); color: var(--text-muted); padding: 6px 13px; border-radius: 999px; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+    .genre-pill:hover { border-color: var(--accent); color: var(--text-primary); }
+    .genre-pill.active { background-color: var(--accent); color: #000000; border-color: var(--accent); font-weight: 700; }
+    .games-scroll { flex: 1; overflow-y: auto; padding: 6px 24px 54px; }
+    .arcade-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 11px; }
+    .preset-card { background: rgba(18, 18, 22, 0.9); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; gap: 8px; transition: transform 0.15s, border-color 0.15s; cursor: pointer; }
+    .preset-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .preset-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .preset-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .preset-title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+    .preset-btn { margin-top: auto; width: 100%; padding: 7px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: none; background: var(--accent); color: #000; }
+    .game-stage { display: none; flex: 1; flex-direction: column; height: 100%; min-height: 0; width: 100%; background: #050508; }
+    .game-stage.active { display: flex; }
+    .stage-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: var(--bg-elevated); border-bottom: 1px solid var(--border-subtle); font-size: 12.5px; }
+    .game-stage iframe { flex: 1; width: 100%; height: 100%; min-height: 480px; border: none; background: #050508; display: block; }
+    .creator-badge { position: fixed; bottom: 14px; right: 14px; z-index: 25; background: rgba(18, 18, 22, 0.88); backdrop-filter: blur(8px); border: 1px solid var(--border-glow); color: var(--text-primary); padding: 6px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; box-shadow: 0 0 16px var(--accent-glow); pointer-events: none; }
+      #gameStage.active { display: flex !important; flex: 1 !important; width: 100% !important; height: 100% !important; min-height: 500px !important; position: relative !important; z-index: 10 !important; }
+    #gameFrame { display: block !important; flex: 1 !important; width: 100% !important; height: calc(100vh - 115px) !important; min-height: 480px !important; border: none !important; background: #050508 !important; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-void);
-      color: var(--text-primary);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* Top Tab Bar */
-    .tab-bar {
-      display: flex;
-      align-items: center;
-      background-color: var(--bg-void);
-      padding: 8px 12px 0;
-      gap: 6px;
-      border-bottom: 1px solid var(--border-subtle);
-      user-select: none;
-      overflow-x: auto;
-    }
-
-    .tab {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background-color: var(--bg-surface);
-      color: var(--text-muted);
-      padding: 8px 14px;
-      border-radius: 8px 8px 0 0;
-      font-size: 13px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      border-bottom: none;
-      min-width: 135px;
-      max-width: 210px;
-      transition: 0.15s;
-    }
-
-    .tab.active {
-      background-color: var(--bg-elevated);
-      color: var(--text-primary);
-      border-color: var(--border-subtle);
-    }
-
-    .tab-title {
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .tab-close {
-      font-size: 15px;
-      opacity: 0.5;
-      border-radius: 4px;
-      padding: 0 5px;
-    }
-
-    .tab-close:hover {
-      opacity: 1;
-      background-color: rgba(255, 255, 255, 0.12);
-    }
-
-    .new-tab-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 18px;
-      cursor: pointer;
-      padding: 4px 10px;
-      border-radius: 6px;
-    }
-
-    .new-tab-btn:hover {
-      color: var(--text-primary);
-      background-color: var(--bg-surface);
-    }
-
-    /* Navigation Bar */
-    .nav-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background-color: var(--bg-elevated);
-      padding: 8px 14px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .nav-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 6px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: 0.15s;
-    }
-
-    .nav-btn:hover {
-      background-color: rgba(255, 255, 255, 0.08);
-      color: var(--text-primary);
-    }
-
-    .omnibox {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      background-color: var(--bg-void);
-      border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      padding: 6px 16px;
-      font-size: 13px;
-      color: var(--text-muted);
-      user-select: none;
-    }
-
-    .omnibox span {
-      margin-left: 8px;
-      color: var(--text-primary);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .action-btn {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .action-btn:hover {
-      border-color: var(--border-glow);
-      background-color: #18181f;
-    }
-
-    /* Viewport */
-    .viewport-container {
-      flex: 1;
-      position: relative;
-      background-color: var(--bg-void);
-      overflow: hidden;
-    }
-
-    .tab-pane {
-      position: absolute;
-      inset: 0;
-      display: none;
-      flex-direction: column;
-    }
-
-    .tab-pane.active {
-      display: flex;
-    }
-
-    /* Home Screen */
-    .home-screen {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      background: radial-gradient(circle at top center, #101018 0%, #000000 68%);
-      padding: 24px 20px 80px;
-      overflow-y: auto;
-    }
-
-    /* Black Hole Emblem */
-    .black-hole-wrapper {
-      position: relative;
-      width: 84px;
-      height: 84px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 10px;
-      flex-shrink: 0;
-    }
-
-    .accretion-ring {
-      position: absolute;
-      width: 106px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.4);
-      box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
-      transform: rotate(-22deg);
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    .event-horizon {
-      width: 48px;
-      height: 48px;
-      background-color: #000000;
-      border-radius: 50%;
-      box-shadow: 0 0 20px 3px rgba(255, 255, 255, 0.22);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      z-index: 2;
-    }
-
-    .brand-title {
-      font-size: 32px;
-      font-weight: 800;
-      letter-spacing: 0.32em;
-      margin-right: -0.32em;
-      color: var(--text-primary);
-      margin-bottom: 4px;
-    }
-
-    .brand-subtitle {
-      color: var(--text-muted);
-      font-size: 11px;
-      letter-spacing: 0.16em;
-      margin-bottom: 14px;
-      text-transform: uppercase;
-    }
-
-    /* Search Input */
-    .search-box {
-      width: 100%;
-      max-width: 480px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      margin-bottom: 14px;
-      outline: none;
-      transition: 0.15s;
-    }
-
-    .search-box:focus {
-      border-color: var(--border-glow);
-      background-color: var(--bg-elevated);
-    }
-
-    /* Genre Filter Bar */
-    .filter-pills {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-bottom: 20px;
-      max-width: 1160px;
-    }
-
-    .pill-btn {
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-
-    .pill-btn:hover,
-    .pill-btn.active {
-      color: var(--text-primary);
-      border-color: var(--border-glow);
-      background-color: var(--bg-elevated);
-    }
-
-    /* Games Grid */
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 9px;
-      width: 100%;
-      max-width: 1160px;
-      content-visibility: auto;
-    }
-
-    .game-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 11px;
-      padding: 13px 8px;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.12s ease;
-      text-align: center;
-    }
-
-    .game-card:hover {
-      border-color: var(--border-glow);
-      background-color: var(--bg-elevated);
-      transform: translateY(-2px);
-    }
-
-    .game-icon {
-      font-size: 20px;
-    }
-
-    .game-name {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.25;
-    }
-
-    .game-desc {
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    .pin-btn {
-      position: absolute;
-      top: 4px;
-      right: 6px;
-      font-size: 11px;
-      color: var(--text-muted);
-      opacity: 0;
-    }
-
-    .game-card:hover .pin-btn {
-      opacity: 0.85;
-    }
-
-    .pin-btn:hover {
-      opacity: 1 !important;
-      color: #facc15;
-    }
-
-    /* Game Stage (Web Frame) */
-    .game-stage {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      background-color: #000000;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .game-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background-color: #0c0c10;
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 6px 14px;
-      font-size: 12px;
-      color: var(--text-muted);
-      gap: 10px;
-    }
-
-    .game-frame {
-      flex: 1;
-      width: 100%;
-      height: 100%;
-      border: none;
-      background-color: #000;
-    }
-
-    /* Modal for Adding Custom Game */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-    }
-
-    .modal-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-glow);
-      border-radius: 14px;
-      padding: 20px;
-      width: 90%;
-      max-width: 380px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .modal-card h3 {
-      font-size: 15px;
-      margin-bottom: 4px;
-    }
-
-    .modal-input {
-      background: var(--bg-void);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    /* Bottom Favourites Bar */
-    .favourites-dock {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background-color: var(--bg-elevated);
-      border-top: 1px solid var(--border-subtle);
-      padding: 7px 14px;
-      overflow-x: auto;
-      user-select: none;
-      flex-shrink: 0;
-    }
-
-    .dock-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      padding-right: 8px;
-      border-right: 1px solid var(--border-subtle);
-      white-space: nowrap;
-    }
-
-    .fav-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .fav-pill:hover {
-      border-color: var(--border-glow);
-      background-color: #18181f;
-    }
   </style>
 </head>
 <body>
+  <canvas id="starfield"></canvas>
 
-  <!-- Top Tab Bar -->
-  <div class="tab-bar" id="tabBar">
-    <button class="new-tab-btn" id="addTabBtn" onclick="createTab()" title="New Tab">+</button>
+  <div class="tab-strip" id="tabStrip">
+    <button class="new-tab-btn" id="newTabBtn" onclick="createTab()" title="New Tab">+</button>
   </div>
 
-  <!-- Navigation Bar -->
   <div class="nav-bar">
-    <button class="nav-btn" onclick="goHome()" title="Home">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-      </svg>
-    </button>
-    <button class="nav-btn" onclick="reloadTab()" title="Reload Game">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="23 4 23 10 17 10"></polyline>
-        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-      </svg>
-    </button>
+    <button class="nav-btn active" id="lobbyBtn" onclick="goLobby()" title="All 1,000 Games">🕹 All 1,000 Games</button>
+    <button class="nav-btn" onclick="playRandomGame()" title="Launch Random Game">🎲 Random Game</button>
+
     <div class="omnibox">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2">
-        <circle cx="12" cy="12" r="5" fill="#000"></circle>
-        <ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-25 12 12)"></ellipse>
-      </svg>
-      <span id="addressDisplay">https://shadow.com</span>
+      <span>🔍</span>
+      <input type="text" id="gameSearch" placeholder="Search 1,000 games by name, number (#1–#1000), or genre..." oninput="filterGames()" />
     </div>
-    <button class="action-btn" onclick="openAddModal()">+ Add Game</button>
-    <button class="action-btn" onclick="launchRandom()">🎲 Random</button>
+
+    <div class="theme-dots" title="Switch Theme">
+      <div class="theme-dot" style="background:#ffffff" onclick="setTheme('void')"></div>
+      <div class="theme-dot" style="background:#ef4444" onclick="setTheme('crimson')"></div>
+      <div class="theme-dot" style="background:#a855f7" onclick="setTheme('cyber')"></div>
+      <div class="theme-dot" style="background:#22c55e" onclick="setTheme('matrix')"></div>
+    </div>
+
+    <button class="nav-btn active" id="sfxBtn" onclick="toggleSfx()">🔊 FX</button>
   </div>
 
-  <!-- Main Viewport -->
-  <div class="viewport-container" id="viewportContainer"></div>
+  <div class="workspace">
+    <div class="main-column" id="lobbyView">
+      <div class="lobby-header">
+        <div class="black-hole-stage">
+          <div class="accretion-ring"></div>
+          <div class="event-horizon"></div>
+        </div>
+        <h1 class="brand-title">Shadow Game Platform</h1>
+      </div>
 
-  <!-- Bottom Favourites Bar -->
-  <footer class="favourites-dock" id="favouritesDock"></footer>
+      <div class="genre-pills" id="genrePills"></div>
 
-  <!-- Add Custom Game Modal -->
-  <div class="modal-backdrop" id="addModal">
-    <div class="modal-card">
-      <h3>Add Game From Anywhere</h3>
-      <input class="modal-input" id="customName" placeholder="Game Name (e.g. Ultrakill Web)" />
-      <input class="modal-input" id="customUrl" placeholder="Game URL (https://...)" />
-      <select class="modal-input" id="customCat">
-        <option value="Shooting">Shooting</option>
-        <option value="Fighting">Fighting</option>
-        <option value="Battle Royale">Battle Royale</option>
-        <option value="Stickman">Stickman</option>
-        <option value="Horror">Horror & Survival</option>
-        <option value="Action">Action & Parkour</option>
-        <option value="Multiplayer">Multiplayer .io</option>
-        <option value="Racing">Racing & Drift</option>
-        <option value="Sports">Sports</option>
-        <option value="Retro">Retro Arcade</option>
-        <option value="Sandbox">Sandbox & Craft</option>
-        <option value="Tower Defense">Tower Defense</option>
-        <option value="Puzzle">Puzzle & Strategy</option>
-        <option value="Idle">Idle & Tycoon</option>
-      </select>
-      <div class="modal-actions">
-        <button class="action-btn" onclick="closeAddModal()">Cancel</button>
-        <button class="action-btn" style="border-color: var(--accent);" onclick="saveCustomGame()">Save Game</button>
+      <div class="games-scroll" id="gamesScroll" onscroll="handleScrollLoad()">
+        <div class="arcade-grid" id="arcadeGrid"></div>
       </div>
     </div>
+
+    <div class="game-stage" id="gameStage">
+      <div class="stage-bar">
+        <span id="stageTitle">🎮 Now Playing</span>
+        <div style="display:flex;gap:8px;">
+          <button class="nav-btn" onclick="reloadActiveGame()">↻ Restart</button>
+          <button class="nav-btn" onclick="toggleFullscreenStage()">⛶ Fullscreen</button>
+          <button class="nav-btn active" onclick="goLobby()">← Back to 1,000 Games</button>
+        </div>
+      </div>
+      <iframe id="gameFrame" sandbox="allow-scripts"></iframe>
+    </div>
   </div>
 
+  <div class="creator-badge">Made By Hamza Naveed</div>
   <script>
-    let tabs = [];
-    let activeTabId = null;
-    let tabCounter = 0;
-    let activeFilter = "All";
-    let searchQuery = "";
+    const THEMES = {
+      void: { accent: "#ffffff", glow: "rgba(255, 255, 255, 0.35)", star: "255, 255, 255" },
+      crimson: { accent: "#ef4444", glow: "rgba(239, 68, 68, 0.45)", star: "255, 160, 160" },
+      cyber: { accent: "#a855f7", glow: "rgba(168, 85, 247, 0.45)", star: "216, 180, 254" },
+      matrix: { accent: "#22c55e", glow: "rgba(34, 197, 94, 0.45)", star: "134, 239, 172" }
+    };
 
-    const sectionsList = [
-      { key: "All", label: "All", icon: "🌌" },
-      { key: "Shooting", label: "Shooting", icon: "🔫" },
-      { key: "Fighting", label: "Fighting", icon: "🥊" },
-      { key: "Battle Royale", label: "Battle Royale", icon: "🪂" },
-      { key: "Stickman", label: "Stickman", icon: "🥷" },
-      { key: "Horror", label: "Horror & Survival", icon: "👻" },
-      { key: "Action", label: "Action & Parkour", icon: "⚡" },
-      { key: "Multiplayer", label: "Multiplayer .io", icon: "🌐" },
-      { key: "Racing", label: "Racing & Drift", icon: "🏎️" },
-      { key: "Sports", label: "Sports", icon: "⚽" },
-      { key: "Retro", label: "Retro Arcade", icon: "👾" },
-      { key: "Sandbox", label: "Sandbox & Craft", icon: "🧱" },
-      { key: "Tower Defense", label: "Tower Defense", icon: "🏰" },
-      { key: "Puzzle", label: "Puzzle & Strategy", icon: "🧩" },
-      { key: "Idle", label: "Idle & Tycoon", icon: "🍪" }
+    const ENGINES = {
+      racer: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif;overflow:hidden}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#090910;border-radius:8px}button{margin-top:10px;padding:8px 22px;border:none;border-radius:999px;background:__ACCENT__;color:#000;font-weight:800;cursor:pointer}</style></head><body><canvas id="c" width="380" height="540"></canvas><button id="rBtn" style="display:none" onclick="reset()">PLAY AGAIN</button><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d'),ac=new (window.AudioContext||window.webkitAudioContext)();
+function sfx(f,d,t='sawtooth'){if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(0.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+let lane=1,px=170,enemies=[],orbs=[],parts=[],score=0,lives=3,speed=__SPEED__,over=false,shield=false,stripeY=0;
+function reset(){lane=1;px=170;enemies=[];orbs=[];parts=[];score=0;lives=3;speed=__SPEED__;over=false;shield=false;document.getElementById('rBtn').style.display='none';loop()}
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a'){lane=Math.max(0,lane-1);sfx(320,0.06,'sine')}if(e.key==='ArrowRight'||e.key==='d'){lane=Math.min(2,lane+1);sfx(360,0.06,'sine')}if(over&&e.key===' ')reset()});
+c.addEventListener('click',e=>{const r=c.getBoundingClientRect();if(e.clientX-r.left<c.width/2)lane=Math.max(0,lane-1);else lane=Math.min(2,lane+1)});
+function boom(x,y,col){for(let i=0;i<20;i++)parts.push({x,y,vx:(Math.random()-0.5)*9,vy:(Math.random()-0.5)*9,life:22,col})}
+function drawCar(x,y,col,isPlayer){ctx.fillStyle='#111';ctx.fillRect(x-4,y+10,5,14);ctx.fillRect(x+39,y+10,5,14);ctx.fillRect(x-4,y+44,5,14);ctx.fillRect(x+39,y+44,5,14);ctx.fillStyle=col;ctx.shadowBlur=16;ctx.shadowColor=col;ctx.fillRect(x,y,40,68);
+ctx.shadowBlur=0;ctx.fillStyle='#090910';ctx.fillRect(x+6,y+(isPlayer?16:36),28,16);ctx.fillStyle=isPlayer?'#fef08a':'#ef4444';ctx.fillRect(x+5,y+(isPlayer?2:62),8,4);ctx.fillRect(x+27,y+(isPlayer?2:62),8,4)}
+function loop(){if(over)return;ctx.fillStyle='#090910';ctx.fillRect(0,0,380,540);stripeY=(stripeY+speed)%44;ctx.strokeStyle='#1f2937';ctx.setLineDash([22,22]);ctx.lineDashOffset=-stripeY;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(126,0);ctx.lineTo(126,540);ctx.moveTo(253,0);ctx.lineTo(253,540);ctx.stroke();ctx.setLineDash([]);
+if(Math.random()<0.032)enemies.push({lane:Math.floor(Math.random()*3),y:-70});
+if(Math.random()<0.008)orbs.push({lane:Math.floor(Math.random()*3),y:-40});
+const tx=lane*126+43;px+=(tx-px)*0.25;parts.push({x:px+20,y:495,vx:(Math.random()-0.5)*2,vy:3,life:12,col:'__ACCENT__'});
+drawCar(px,425,'__ACCENT__',true);
+if(shield){ctx.strokeStyle='#38bdf8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px+20,459,44,0,Math.PI*2);ctx.stroke()}
+for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.y+=speed*0.9;const ox=o.lane*126+63;ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(ox,o.y,11,0,Math.PI*2);ctx.fill();if(o.lane===lane&&Math.abs(o.y-455)<40){shield=true;sfx(780,0.16,'sine');boom(ox,o.y,'#38bdf8');orbs.splice(i,1)}else if(o.y>560)orbs.splice(i,1)}
+for(let i=enemies.length-1;i>=0;i--){const en=enemies[i];en.y+=speed;const ex=en.lane*126+43;drawCar(ex,en.y,'__ENEMY__',false);
+if(en.lane===lane&&en.y+68>425&&en.y<493){if(shield){shield=false;sfx(180,0.2);boom(ex+20,en.y+34,'__ENEMY__');enemies.splice(i,1);continue}
+lives--;sfx(140,0.25);boom(ex+20,en.y+34,'__ENEMY__');enemies.splice(i,1);if(lives>0)continue;
+over=true;sfx(90,0.4);ctx.fillStyle='rgba(0,0,0,0.8)';ctx.fillRect(0,0,380,540);ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('__TITLE__',190,230);ctx.fillText('SCORE: '+score,190,270);document.getElementById('rBtn').style.display='block';return}
+if(en.y>540){enemies.splice(i,1);score++;if(score%5===0)speed+=0.3}}
+for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.life--;ctx.fillStyle=p.col;ctx.globalAlpha=Math.max(0,p.life/22);ctx.fillRect(p.x,p.y,4,4);if(p.life<=0)parts.splice(i,1)}
+ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='left';ctx.fillText('__TITLE__ • SCORE: '+score+' • '+'♥'.repeat(lives)+(shield?' [SHIELD]':''),14,24);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      shooter: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif;overflow:hidden}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#06060c;border-radius:8px}button{margin-top:10px;padding:8px 22px;border:none;border-radius:999px;background:__ACCENT__;color:#000;font-weight:800;cursor:pointer}</style></head><body><canvas id="c" width="400" height="520"></canvas><button id="rBtn" style="display:none" onclick="reset()">RELAUNCH</button><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d'),ac=new (window.AudioContext||window.webkitAudioContext)();
+function sfx(f,d,t='square'){if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(0.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+let px=185,bullets=[],enemies=[],parts=[],score=0,hp=3,over=false,keys={},cd=0;
+function reset(){px=185;bullets=[];enemies=[];parts=[];score=0;hp=3;over=false;document.getElementById('rBtn').style.display='none';loop()}
+window.addEventListener('keydown',e=>{keys[e.key]=true;if(over&&e.key===' ')reset()});window.addEventListener('keyup',e=>keys[e.key]=false);
+function boom(x,y,col){for(let i=0;i<16;i++)parts.push({x,y,vx:(Math.random()-0.5)*8,vy:(Math.random()-0.5)*8,life:20,col})}
+function loop(){if(over)return;ctx.fillStyle='#06060c';ctx.fillRect(0,0,400,520);
+if(keys['ArrowLeft']||keys['a'])px=Math.max(10,px-6);if(keys['ArrowRight']||keys['d'])px=Math.min(360,px+6);
+if(cd>0)cd--;if((keys[' ']||keys['ArrowUp']||keys['w'])&&cd===0){cd=11;sfx(680,0.07);bullets.push({x:px+13,y:455})}
+if(Math.random()<0.032)enemies.push({x:Math.random()*360+10,y:-30});
+ctx.fillStyle='__ACCENT__';ctx.beginPath();ctx.moveTo(px+15,450);ctx.lineTo(px,488);ctx.lineTo(px+30,488);ctx.fill();
+for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y-=10;ctx.fillStyle='#facc15';ctx.fillRect(b.x,b.y,4,13);if(b.y<0)bullets.splice(i,1)}
+for(let i=enemies.length-1;i>=0;i--){const en=enemies[i];en.y+=__SPEED__*0.55;ctx.fillStyle='__ENEMY__';ctx.fillRect(en.x,en.y,28,28);
+let hit=false;for(let j=bullets.length-1;j>=0;j--){const b=bullets[j];if(b.x>en.x-4&&b.x<en.x+32&&b.y>en.y&&b.y<en.y+28){bullets.splice(j,1);boom(en.x+14,en.y+14,'__ENEMY__');sfx(160,0.14,'sawtooth');enemies.splice(i,1);score+=10;hit=true;break}}
+if(!hit&&en.y>495){enemies.splice(i,1);hp--;sfx(110,0.25,'sawtooth');if(hp<=0){over=true;ctx.fillStyle='rgba(0,0,0,0.8)';ctx.fillRect(0,0,400,520);ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('__TITLE__ OVER',200,230);ctx.fillText('SCORE: '+score,200,270);document.getElementById('rBtn').style.display='block';return}}}
+for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.life--;ctx.fillStyle=p.col;ctx.fillRect(p.x,p.y,4,4);if(p.life<=0)parts.splice(i,1)}
+ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='left';ctx.fillText('__TITLE__ • SCORE: '+score+' • '+'♥'.repeat(hp),14,24);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      runner: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif;overflow:hidden}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#08080f;border-radius:8px}button{margin-top:10px;padding:8px 22px;border:none;border-radius:999px;background:__ACCENT__;color:#000;font-weight:800;cursor:pointer}</style></head><body><canvas id="c" width="520" height="340"></canvas><button id="rBtn" style="display:none" onclick="reset()">RUN AGAIN</button><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');let py=240,vy=0,jumps=0,obs=[],orbs=[],score=0,speed=__SPEED__,over=false;
+function reset(){py=240;vy=0;jumps=0;obs=[];orbs=[];score=0;speed=__SPEED__;over=false;document.getElementById('rBtn').style.display='none';loop()}
+function jump(){if(over){reset();return}if(jumps<2){vy=-12.5;jumps++}}
+window.addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='w')jump()});c.addEventListener('click',jump);
+function loop(){if(over)return;ctx.fillStyle='#08080f';ctx.fillRect(0,0,520,340);ctx.strokeStyle='__ACCENT__';ctx.beginPath();ctx.moveTo(0,275);ctx.lineTo(520,275);ctx.stroke();
+vy+=0.68;py+=vy;if(py>=240){py=240;vy=0;jumps=0}
+if(Math.random()<0.025&&(obs.length===0||obs[obs.length-1].x<360-speed*8))obs.push({x:540,h:28+Math.random()*24});
+if(Math.random()<0.015)orbs.push({x:540,y:150+Math.random()*80});
+ctx.fillStyle='__ACCENT__';ctx.fillRect(60,py,32,35);
+for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.x-=speed;ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(o.x,o.y,8,0,Math.PI*2);ctx.fill();if(Math.abs(o.x-76)<24&&Math.abs(o.y-(py+17))<26){score+=25;orbs.splice(i,1)}else if(o.x<-20)orbs.splice(i,1)}
+for(let i=obs.length-1;i>=0;i--){const o=obs[i];o.x-=speed;ctx.fillStyle='__ENEMY__';ctx.fillRect(o.x,275-o.h,24,o.h);
+if(o.x<90&&o.x+24>62&&py+34>275-o.h){over=true;ctx.fillStyle='rgba(0,0,0,0.8)';ctx.fillRect(0,0,520,340);ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText('__TITLE__ • SCORE: '+score,260,165);document.getElementById('rBtn').style.display='block';return}
+if(o.x<-30){obs.splice(i,1);score+=5;speed+=0.08}}
+ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='left';ctx.fillText('__TITLE__ • SCORE: '+score+' (Space/Up = Double Jump)',14,24);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      breaker: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#07070d;border-radius:8px}</style></head><body><canvas id="c" width="440" height="500"></canvas><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');let padX=175,bx=220,by=320,vx=3.6,vy=-4.2,bricks=[],score=0,keys={};
+function initBricks(){bricks=[];for(let r=0;r<5;r++)for(let col=0;col<7;col++)bricks.push({x:col*58+20,y:r*26+50,alive:true,col:r%2===0?'__ACCENT__':'__ENEMY__'})}
+initBricks();window.addEventListener('keydown',e=>keys[e.key]=true);window.addEventListener('keyup',e=>keys[e.key]=false);
+c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();padX=Math.max(0,Math.min(350,e.clientX-r.left-45))});
+function loop(){ctx.fillStyle='#07070d';ctx.fillRect(0,0,440,500);
+if(keys['ArrowLeft']||keys['a'])padX=Math.max(0,padX-7);if(keys['ArrowRight']||keys['d'])padX=Math.min(350,padX+7);
+bx+=vx;by+=vy;if(bx<8||bx>432)vx*=-1;if(by<8)vy*=-1;
+if(by>458&&by<472&&bx>padX&&bx<padX+90){vy=-Math.abs(vy);vx=((bx-(padX+45))/45)*5}
+if(by>505){bx=220;by=320;vy=-4.2;score=0;initBricks()}
+let left=0;bricks.forEach(b=>{if(!b.alive)return;left++;ctx.fillStyle=b.col;ctx.fillRect(b.x,b.y,52,18);if(bx>b.x&&bx<b.x+52&&by>b.y&&by<b.y+18){b.alive=false;vy*=-1;score+=10}});
+if(left===0)initBricks();ctx.fillStyle='__ACCENT__';ctx.fillRect(padX,465,90,12);ctx.beginPath();ctx.arc(bx,by,7,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('__TITLE__ • SCORE: '+score,14,24);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      snake: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#06060b;border-radius:8px}</style></head><body><canvas id="c" width="420" height="420"></canvas><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d'),g=20;let snake=[{x:200,y:200}],dx=g,dy=0,food={x:100,y:100},score=0;
+window.addEventListener('keydown',e=>{if((e.key==='ArrowUp'||e.key==='w')&&dy===0){dx=0;dy=-g}if((e.key==='ArrowDown'||e.key==='s')&&dy===0){dx=0;dy=g}if((e.key==='ArrowLeft'||e.key==='a')&&dx===0){dx=-g;dy=0}if((e.key==='ArrowRight'||e.key==='d')&&dx===0){dx=g;dy=0}});
+setInterval(()=>{const head={x:(snake[0].x+dx+420)%420,y:(snake[0].y+dy+420)%420};if(snake.some(s=>s.x===head.x&&s.y===head.y)){snake=[{x:200,y:200}];dx=g;dy=0;score=0;return}snake.unshift(head);if(head.x===food.x&&head.y===food.y){score+=10;food={x:Math.floor(Math.random()*21)*g,y:Math.floor(Math.random()*21)*g}}else snake.pop();
+ctx.fillStyle='#06060b';ctx.fillRect(0,0,420,420);ctx.fillStyle='__ENEMY__';ctx.fillRect(food.x+2,food.y+2,g-4,g-4);ctx.fillStyle='__ACCENT__';snake.forEach(s=>ctx.fillRect(s.x+1,s.y+1,g-2,g-2));
+ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('__TITLE__ • SCORE: '+score,14,24)},85)
+<\/script></body></html>`,
+      flappy: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#07070d;border-radius:8px}</style></head><body><canvas id="c" width="380" height="500"></canvas><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');let y=220,vy=0,pipes=[],score=0,frame=0;
+function flap(){vy=-7.5}window.addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='w')flap()});c.addEventListener('click',flap);
+function loop(){frame++;vy+=0.42;y+=vy;if(frame%95===0)pipes.push({x:380,top:60+Math.random()*220,gap:135,passed:false});
+ctx.fillStyle='#07070d';ctx.fillRect(0,0,380,500);ctx.fillStyle='__ACCENT__';ctx.beginPath();ctx.arc(90,y,14,0,Math.PI*2);ctx.fill();
+for(let i=pipes.length-1;i>=0;i--){const p=pipes[i];p.x-=3.2;ctx.fillStyle='__ENEMY__';ctx.fillRect(p.x,0,46,p.top);ctx.fillRect(p.x,p.top+p.gap,46,500);
+if(90+12>p.x&&90-12<p.x+46&&(y-12<p.top||y+12>p.top+p.gap)||y>495||y<0){y=220;vy=0;pipes=[];score=0;break}
+if(!p.passed&&p.x+46<90){p.passed=true;score++}if(p.x<-50)pipes.splice(i,1)}
+ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.fillText('__TITLE__ • SCORE: '+score+' (Space/Click)',14,26);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      pong: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#06060b;border-radius:8px}</style></head><body><canvas id="c" width="520" height="360"></canvas><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');let p1=140,p2=140,bx=260,by=180,vx=4.5,vy=3.2,s1=0,s2=0,keys={};
+window.addEventListener('keydown',e=>keys[e.key]=true);window.addEventListener('keyup',e=>keys[e.key]=false);
+function loop(){if(keys['w']||keys['ArrowUp'])p1=Math.max(0,p1-6);if(keys['s']||keys['ArrowDown'])p1=Math.min(280,p1+6);
+p2+=((by-40)-p2)*0.08;bx+=vx;by+=vy;if(by<8||by>352)vy*=-1;
+if(bx<28&&by>p1&&by<p1+80)vx=Math.abs(vx)*1.04;if(bx>492&&by>p2&&by<p2+80)vx=-Math.abs(vx)*1.04;
+if(bx<0){s2++;bx=260;by=180;vx=4.5}if(bx>520){s1++;bx=260;by=180;vx=-4.5}
+ctx.fillStyle='#06060b';ctx.fillRect(0,0,520,360);ctx.fillStyle='__ACCENT__';ctx.fillRect(14,p1,10,80);ctx.fillStyle='__ENEMY__';ctx.fillRect(496,p2,10,80);
+ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(bx,by,8,0,Math.PI*2);ctx.fill();ctx.font='bold 16px sans-serif';ctx.fillText('__TITLE__   YOU '+s1+' : '+s2+' CPU',150,26);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      asteroids: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#05050a;border-radius:8px}</style></head><body><canvas id="c" width="460" height="460"></canvas><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');let x=230,y=230,a=0,vx=0,vy=0,bullets=[],rocks=[],score=0,keys={};
+window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' ')bullets.push({x,y,vx:Math.cos(a)*8,vy:Math.sin(a)*8,life:50})});window.addEventListener('keyup',e=>keys[e.key]=false);
+function spawn(){rocks.push({x:Math.random()*460,y:0,vx:(Math.random()-0.5)*3,vy:(Math.random()-0.5)*3+1.5,r:22})}for(let i=0;i<5;i++)spawn();
+function loop(){if(keys['ArrowLeft']||keys['a'])a-=0.08;if(keys['ArrowRight']||keys['d'])a+=0.08;if(keys['ArrowUp']||keys['w']){vx+=Math.cos(a)*0.2;vy+=Math.sin(a)*0.2}
+x=(x+vx+460)%460;y=(y+vy+460)%460;vx*=0.98;vy*=0.98;ctx.fillStyle='#05050a';ctx.fillRect(0,0,460,460);
+ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.strokeStyle='__ACCENT__';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-9);ctx.lineTo(-10,9);ctx.closePath();ctx.stroke();ctx.restore();
+for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x=(b.x+b.vx+460)%460;b.y=(b.y+b.vy+460)%460;b.life--;ctx.fillStyle='#facc15';ctx.fillRect(b.x,b.y,3,3);if(b.life<=0)bullets.splice(i,1)}
+for(let ri=rocks.length-1;ri>=0;ri--){const rk=rocks[ri];rk.x=(rk.x+rk.vx+460)%460;rk.y=(rk.y+rk.vy+460)%460;ctx.strokeStyle='__ENEMY__';ctx.beginPath();ctx.arc(rk.x,rk.y,rk.r,0,Math.PI*2);ctx.stroke();
+if(Math.hypot(x-rk.x,y-rk.y)<rk.r+8){x=230;y=230;vx=0;vy=0;score=0}
+for(let bi=bullets.length-1;bi>=0;bi--){const b=bullets[bi];if(Math.hypot(b.x-rk.x,b.y-rk.y)<rk.r){rocks.splice(ri,1);bullets.splice(bi,1);score+=15;spawn();break}}}
+ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('__TITLE__ • SCORE: '+score,14,24);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      catcher: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif}canvas{border:2px solid __ACCENT__;box-shadow:0 0 28px __ACCENT__;background:#07070c;border-radius:8px}</style></head><body><canvas id="c" width="400" height="500"></canvas><script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');let px=165,items=[],score=0,lives=3,keys={};
+window.addEventListener('keydown',e=>keys[e.key]=true);window.addEventListener('keyup',e=>keys[e.key]=false);
+c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();px=Math.max(0,Math.min(330,e.clientX-r.left-35))});
+function loop(){if(keys['ArrowLeft']||keys['a'])px=Math.max(0,px-7);if(keys['ArrowRight']||keys['d'])px=Math.min(330,px+7);
+if(Math.random()<0.035)items.push({x:Math.random()*370+10,y:-15,bad:Math.random()<0.25});
+ctx.fillStyle='#07070c';ctx.fillRect(0,0,400,500);ctx.fillStyle='__ACCENT__';ctx.fillRect(px,460,70,14);
+for(let i=items.length-1;i>=0;i--){const it=items[i];it.y+=__SPEED__*0.7;ctx.fillStyle=it.bad?'#ef4444':'__ENEMY__';ctx.beginPath();ctx.arc(it.x,it.y,10,0,Math.PI*2);ctx.fill();
+if(it.y>450&&it.y<476&&it.x>px&&it.x<px+70){if(it.bad)lives--;else score+=10;items.splice(i,1);if(lives<=0){score=0;lives=3;items=[]}}else if(it.y>510)items.splice(i,1)}
+ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('__TITLE__ • SCORE: '+score+' • '+'♥'.repeat(lives),14,24);requestAnimationFrame(loop)}loop()
+<\/script></body></html>`,
+      whack: `<!DOCTYPE html><html><head><style>body{margin:0;background:#050508;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif}.grid{display:grid;grid-template-columns:repeat(3,90px);gap:12px;margin-top:16px}.cell{width:90px;height:90px;border-radius:14px;background:#111118;border:2px solid #27272a;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer}.cell.active{background:__ACCENT__;border-color:#fff;box-shadow:0 0 20px __ACCENT__;color:#000}</style></head><body><h3 id="hud">__TITLE__ • SCORE: 0</h3><div class="grid" id="g"></div><script>
+let score=0,active=-1;const g=document.getElementById('g');
+for(let i=0;i<9;i++){const d=document.createElement('div');d.className='cell';d.onclick=()=>{if(i===active){score+=10;active=-1;render();document.getElementById('hud').textContent='__TITLE__ • SCORE: '+score}};g.appendChild(d)}
+function render(){[...g.children].forEach((c,idx)=>{c.classList.toggle('active',idx===active);c.textContent=idx===active?'⚡':''})}
+setInterval(()=>{active=Math.floor(Math.random()*9);render()},700)
+<\/script></body></html>`
+    };
+    // 100 Prefixes x 10 Genres = 1,000 Unique Playable Games
+    const PREFIXES = [
+      "Cyber","Neon","Void","Shadow","Solar","Quantum","Turbo","Hyper","Omega","Dark",
+      "Nova","Astro","Pulse","Apex","Rogue","Phantom","Vortex","Zero","Alpha","Ultra",
+      "Titan","Inferno","Glacier","Thunder","Stealth","Cosmic","Plasma","Matrix","Laser","Nitro",
+      "Eclipse","Star","Galactic","Nebula","Velocity","Sonic","Chrome","Steel","Obsidian","Crystal",
+      "Venom","Crimson","Cobalt","Emerald","Golden","Silver","Atomic","Fusion","Ion","Flux",
+      "Warp","Drift","Blaze","Frost","Storm","Viper","Falcon","Dragon","Wolf","Hawk",
+      "Binary","Pixel","Retro","Arcade","Mega","Giga","Tera","Nano","Micro","Apex II",
+      "Prism","Zenith","Horizon","Orbit","Gravity","Meteor","Comet","Pulsar","Quasar","Blackhole",
+      "Mirage","Specter","Wraith","Ghost","Reaper","Knight","Samurai","Ninja","Ronin","Spartan",
+      "Mech","Cyborg","Android","Bionic","Synth","Vapor","Electric","Magnetic","Radio","Xeno"
     ];
 
-    // 200 Real Web Games Organized Across 14 Sections
-    const catalogData = [
-      // SHOOTING (30)
-      ["Krunker.io", "Shooting", "🔫", "https://krunker.io"],
-      ["Deadshot.io", "Shooting", "🎯", "https://deadshot.io"],
-      ["Venge.io", "Shooting", "🔫", "https://venge.io"],
-      ["Kirka.io", "Shooting", "🔫", "https://kirka.io"],
-      ["Ev.io", "Shooting", "⚡", "https://ev.io"],
-      ["Time Shooter 2", "Shooting", "⏱️", "https://crazygames.com"],
-      ["Time Shooter 3 SWAT", "Shooting", "🛡️", "https://crazygames.com"],
-      ["Superhot Prototype", "Shooting", "🟥", "https://superhotgame.com"],
-      ["Bullet Force", "Shooting", "🔫", "https://crazygames.com"],
-      ["Forward Assault", "Shooting", "🎖️", "https://crazygames.com"],
-      ["Masked Forces", "Shooting", "🎭", "https://crazygames.com"],
-      ["Combat Reloaded", "Shooting", "💥", "https://crazygames.com"],
-      ["Pixel Warfare", "Shooting", "🧱", "https://crazygames.com"],
-      ["Rooftop Snipers", "Shooting", "🔭", "https://poki.com"],
-      ["Rooftop Snipers 2", "Shooting", "🔭", "https://poki.com"],
-      ["Getaway Shootout", "Shooting", "🚁", "https://poki.com"],
-      ["Funny Shooter 2", "Shooting", "🤡", "https://crazygames.com"],
-      ["Bank Robbery 2", "Shooting", "💰", "https://crazygames.com"],
-      ["Sniper Clash 3D", "Shooting", "🎯", "https://crazygames.com"],
-      ["Subway Clash 3D", "Shooting", "🚇", "https://crazygames.com"],
-      ["Airport Clash 3D", "Shooting", "✈️", "https://crazygames.com"],
-      ["Blockpost", "Shooting", "🧱", "https://poki.com"],
-      ["Repuls.io", "Shooting", "🤖", "https://repuls.io"],
-      ["Cryzen.io", "Shooting", "❄️", "https://cryzen.io"],
-      ["Hazmob FPS", "Shooting", "☣️", "https://crazygames.com"],
-      ["Kour.io", "Shooting", "🔫", "https://kour.io"],
-      ["Narrow.One", "Shooting", "🏹", "https://narrow.one"],
-      ["Ragdoll Archers", "Shooting", "🏹", "https://crazygames.com"],
-      ["Bowmasters", "Shooting", "🏹", "https://poki.com"],
-      ["Johnny Trigger", "Shooting", "🕶️", "https://poki.com"],
-
-      // FIGHTING (25)
-      ["Shadow Fight", "Fighting", "🥷", "https://crazygames.com"],
-      ["Drunken Duel", "Fighting", "🥊", "https://crazygames.com"],
-      ["Drunken Boxing", "Fighting", "🥊", "https://crazygames.com"],
-      ["Wrestling Bros", "Fighting", "🤼", "https://wrestlebros.io"],
-      ["Boxing Random", "Fighting", "🥊", "https://crazygames.com"],
-      ["Boxing Physics 2", "Fighting", "🥊", "https://crazygames.com"],
-      ["Punchers", "Fighting", "👊", "https://poki.com"],
-      ["Iron Snout", "Fighting", "🐷", "https://poki.com"],
-      ["Bacon May Die", "Fighting", "🥓", "https://poki.com"],
-      ["Super Smash Flash 2", "Fighting", "🔥", "https://mcleodgaming.com"],
-      ["Electric Man 2", "Fighting", "⚡", "https://crazygames.com"],
-      ["Hobo Brawl", "Fighting", "💢", "https://crazygames.com"],
-      ["Dad 'n Me", "Fighting", "😈", "https://newgrounds.com"],
-      ["Castle Crashers Demo", "Fighting", "🏰", "https://newgrounds.com"],
-      ["Swords and Sandals 2", "Fighting", "🗡️", "https://crazygames.com"],
-      ["Gladiator True Story", "Fighting", "🛡️", "https://crazygames.com"],
-      ["Gladihoppers", "Fighting", "⚔️", "https://poki.com"],
-      ["Rowdy Wrestling", "Fighting", "🤼", "https://poki.com"],
-      ["Rowdy City Wrestling", "Fighting", "🏙️", "https://poki.com"],
-      ["Thumb Fighter", "Fighting", "👍", "https://poki.com"],
-      ["Striker Dummies", "Fighting", "🔨", "https://poki.com"],
-      ["Ninja Hands", "Fighting", "🥷", "https://poki.com"],
-      ["Samurai Slash", "Fighting", "🗡️", "https://crazygames.com"],
-      ["Ragdoll Hit", "Fighting", "💥", "https://poki.com"],
-      ["Monster Brawl", "Fighting", "👹", "https://crazygames.com"],
-
-      // BATTLE ROYALE (15)
-      ["1v1.LOL", "Battle Royale", "🎯", "https://1v1.lol"],
-      ["Shell Shockers", "Battle Royale", "🥚", "https://shellshock.io"],
-      ["ZombsRoyale.io", "Battle Royale", "🧟", "https://zombsroyale.io"],
-      ["BuildRoyale.io", "Battle Royale", "🏗️", "https://buildroyale.io"],
-      ["Voxiom.io", "Battle Royale", "🧱", "https://voxiom.io"],
-      ["Surviv.io", "Battle Royale", "🎯", "https://survev.io"],
-      ["Rocket Bot Royale", "Battle Royale", "🚀", "https://winterpixel.io"],
-      ["Diep.io", "Battle Royale", "🔵", "https://diep.io"],
-      ["Arras.io", "Battle Royale", "🔷", "https://arras.io"],
-      ["TankTrouble", "Battle Royale", "🚜", "https://tanktrouble.com"],
-      ["Awesome Tanks 2", "Battle Royale", "💣", "https://poki.com"],
-      ["Yohoho.io", "Battle Royale", "🏴‍☠️", "https://yohoho.io"],
-      ["Brutal.io", "Battle Royale", "⚙️", "https://brutal.io"],
-      ["Crazysteve.io", "Battle Royale", "💣", "https://crazysteve.io"],
-      ["MiniRoyale Nations", "Battle Royale", "🪂", "https://miniroyale.io"],
-
-      // STICKMAN (15)
-      ["Stickman Hook", "Stickman", "🪝", "https://poki.com"],
-      ["Stick Merge", "Stickman", "🔫", "https://poki.com"],
-      ["Stickman Fighter Epic Battle", "Stickman", "👊", "https://crazygames.com"],
-      ["Stickman Supreme Duelist", "Stickman", "⚔️", "https://crazygames.com"],
-      ["Stick Duel Battle", "Stickman", "⚔️", "https://crazygames.com"],
-      ["Stickman Archer 2", "Stickman", "🏹", "https://crazygames.com"],
-      ["Gun Mayhem 2", "Stickman", "🔫", "https://crazygames.com"],
-      ["Gunblood", "Stickman", "🤠", "https://crazygames.com"],
-      ["Madness Project Nexus", "Stickman", "⚔️", "https://newgrounds.com"],
-      ["Strike Force Heroes", "Stickman", "🪖", "https://crazygames.com"],
-      ["Raze 3", "Stickman", "👽", "https://crazygames.com"],
-      ["Plazma Burst 2", "Stickman", "⚡", "https://plazmaburst2.com"],
-      ["Henry Stickmin Escaping", "Stickman", "💎", "https://crazygames.com"],
-      ["Henry Stickmin Stealing", "Stickman", "💰", "https://crazygames.com"],
-      ["Henry Stickmin Airship", "Stickman", "🚁", "https://crazygames.com"],
-
-      // HORROR & SURVIVAL (12)
-      ["Five Nights at Freddy's", "Horror", "🐻", "https://crazygames.com"],
-      ["FNAF 2", "Horror", "🐰", "https://crazygames.com"],
-      ["Granny", "Horror", "👵", "https://crazygames.com"],
-      ["The Backrooms", "Horror", "🟨", "https://crazygames.com"],
-      ["Slenderman Must Die", "Horror", "🌲", "https://crazygames.com"],
-      ["Baldi's Basics", "Horror", "📏", "https://crazygames.com"],
-      ["Buckshot Roulette Web", "Horror", "🎲", "https://itch.io"],
-      ["Eyes The Horror Game", "Horror", "👁️", "https://crazygames.com"],
-      ["Dead Zed", "Horror", "🧟", "https://poki.com"],
-      ["Zombie Derby Pixel Survival", "Horror", "🚗", "https://poki.com"],
-      ["Left to Survive", "Horror", "☣️", "https://crazygames.com"],
-      ["Scary Teacher 3D", "Horror", "🏫", "https://poki.com"],
-
-      // ACTION & PARKOUR (18)
-      ["Slope", "Action", "🟢", "https://github.io"],
-      ["Run 3", "Action", "👽", "https://coolmathgames.com"],
-      ["Geometry Dash Lite", "Action", "🟨", "https://geometrydashlite.io"],
-      ["Subway Surfers", "Action", "🛹", "https://poki.com"],
-      ["Temple Run 2", "Action", "🗿", "https://poki.com"],
-      ["Vex 7", "Action", "🏃", "https://crazygames.com"],
-      ["Vex 8", "Action", "🏃", "https://crazygames.com"],
-      ["OvO", "Action", "🕶️", "https://crazygames.com"],
-      ["Fireboy and Watergirl 1", "Action", "🔥", "https://coolmathgames.com"],
-      ["Crossy Road", "Action", "🐔", "https://poki.com"],
-      ["Doodle Jump", "Action", "🦘", "https://poki.com"],
-      ["Tomb of the Mask", "Action", "🎭", "https://poki.com"],
-      ["Red Ball 4", "Action", "🔴", "https://poki.com"],
-      ["Bob the Robber", "Action", "🕵️", "https://crazygames.com"],
-      ["Getting Over It Scratch", "Action", "🔨", "https://mit.edu"],
-      ["Jetpack Joyride", "Action", "🚀", "https://poki.com"],
-      ["Happy Wheels", "Action", "🚲", "https://totaljerkface.com"],
-      ["Cluster Rush", "Action", "🚚", "https://crazygames.com"],
-
-      // MULTIPLAYER .IO (15)
-      ["Agar.io", "Multiplayer", "⚪", "https://agar.io"],
-      ["Slither.io", "Multiplayer", "🐍", "https://slither.io"],
-      ["Paper.io 2", "Multiplayer", "📄", "https://paper-io.com"],
-      ["Hole.io", "Multiplayer", "🕳️", "https://hole-io.com"],
-      ["Skribbl.io", "Multiplayer", "🎨", "https://skribbl.io"],
-      ["Gartic Phone", "Multiplayer", "☎️", "https://garticphone.com"],
-      ["Among Us Online", "Multiplayer", "🚀", "https://crazygames.com"],
-      ["Bonk.io", "Multiplayer", "⚫", "https://bonk.io"],
-      ["HaxBall", "Multiplayer", "⚽", "https://haxball.com"],
-      ["Territorial.io", "Multiplayer", "🗺️", "https://territorial.io"],
-      ["Worms Zone", "Multiplayer", "🪱", "https://wormszone.io"],
-      ["Mope.io", "Multiplayer", "🐭", "https://mope.io"],
-      ["Starve.io", "Multiplayer", "🔥", "https://starve.io"],
-      ["Deeeep.io", "Multiplayer", "🦈", "https://deeeep.io"],
-      ["Taming.io", "Multiplayer", "🐺", "https://taming.io"],
-
-      // RACING & DRIFT (15)
-      ["Smash Karts", "Racing", "🏎️", "https://smashkarts.io"],
-      ["Moto X3M", "Racing", "🏍️", "https://poki.com"],
-      ["Moto X3M Pool Party", "Racing", "🏊", "https://poki.com"],
-      ["Moto X3M Spooky Land", "Racing", "🎃", "https://poki.com"],
-      ["Drift Hunters", "Racing", "🚗", "https://crazygames.com"],
-      ["Drift Boss", "Racing", "🚘", "https://crazygames.com"],
-      ["Madalin Stunt Cars 2", "Racing", "🏎️", "https://crazygames.com"],
-      ["Madalin Stunt Cars 3", "Racing", "🔥", "https://crazygames.com"],
-      ["PolyTrack", "Racing", "🏁", "https://kodub.com"],
-      ["Slow Roads", "Racing", "🌄", "https://slowroads.io"],
-      ["Eggy Car", "Racing", "🥚", "https://crazygames.com"],
-      ["Hill Climb Racing", "Racing", "⛰️", "https://poki.com"],
-      ["Earn to Die", "Racing", "🧟", "https://crazygames.com"],
-      ["Drive Mad", "Racing", "🚙", "https://poki.com"],
-      ["Monster Tracks", "Racing", "🚜", "https://poki.com"],
-
-      // SPORTS (12)
-      ["Retro Bowl", "Sports", "🏈", "https://poki.com"],
-      ["Basketball Stars", "Sports", "🏀", "https://poki.com"],
-      ["Basket Random", "Sports", "🏀", "https://crazygames.com"],
-      ["Soccer Random", "Sports", "⚽", "https://crazygames.com"],
-      ["Volley Random", "Sports", "🏐", "https://crazygames.com"],
-      ["Football Legends", "Sports", "⚽", "https://poki.com"],
-      ["8 Ball Pool", "Sports", "🎱", "https://miniclip.com"],
-      ["Table Tennis World Tour", "Sports", "🏓", "https://poki.com"],
-      ["Penalty Shooters 2", "Sports", "🥅", "https://crazygames.com"],
-      ["A Small World Cup", "Sports", "🏆", "https://poki.com"],
-      ["Tennis Masters", "Sports", "🎾", "https://poki.com"],
-      ["Golf Battle", "Sports", "⛳", "https://poki.com"],
-
-      // RETRO ARCADE (12)
-      ["Street Fighter II Classic", "Retro", "🥋", "https://retrogames.cc"],
-      ["Mortal Kombat Arcade", "Retro", "🐉", "https://retrogames.cc"],
-      ["Tekken 3 Online", "Retro", "👊", "https://retrogames.cc"],
-      ["King of Fighters '98", "Retro", "🔥", "https://retrogames.cc"],
-      ["Super Mario 63", "Retro", "🍄", "https://newgrounds.com"],
-      ["Sonic Flash", "Retro", "💨", "https://crazygames.com"],
-      ["Pac-Man Google", "Retro", "🟡", "https://google.com"],
-      ["Chrome Dino", "Retro", "🦖", "https://chromedino.com"],
-      ["Flappy Bird", "Retro", "🐦", "https://flappybird.io"],
-      ["Celeste Classic", "Retro", "🍓", "https://lexaloffle.com"],
-      ["Doom 1993 Web", "Retro", "👹", "https://dos.zone"],
-      ["Galaga Classic", "Retro", "👾", "https://freegalaga.com"],
-
-      // SANDBOX & CRAFT (10)
-      ["Minecraft Classic", "Sandbox", "⛏️", "https://minecraft.net"],
-      ["Paper Minecraft", "Sandbox", "🧱", "https://mit.edu"],
-      ["Terraria Scratch", "Sandbox", "🌳", "https://mit.edu"],
-      ["Sandboxels", "Sandbox", "🧪", "https://r74n.com"],
-      ["Infinite Craft", "Sandbox", "✨", "https://neal.fun"],
-      ["Little Alchemy 2", "Sandbox", "⚗️", "https://littlealchemy2.com"],
-      ["WorldBox Web", "Sandbox", "🌍", "https://superworldbox.com"],
-      ["Powder Game", "Sandbox", "💥", "https://dan-ball.jp"],
-      ["Bloxd.io", "Sandbox", "🧊", "https://bloxd.io"],
-      ["MineFun.io", "Sandbox", "💎", "https://minefun.io"],
-
-      // TOWER DEFENSE (7)
-      ["Bloons TD 5", "Tower Defense", "🎈", "https://crazygames.com"],
-      ["Kingdom Rush", "Tower Defense", "🏰", "https://crazygames.com"],
-      ["Plants vs. Zombies Web", "Tower Defense", "🌻", "https://crazygames.com"],
-      ["Cursed Treasure 2", "Tower Defense", "💎", "https://crazygames.com"],
-      ["Age of War", "Tower Defense", "⚔️", "https://crazygames.com"],
-      ["Stick War Legacy", "Tower Defense", "👑", "https://poki.com"],
-      ["Yorg.io", "Tower Defense", "⚙️", "https://yorg.io"],
-
-      // PUZZLE & STRATEGY (7)
-      ["2048", "Puzzle", "🔢", "https://play2048.co"],
-      ["Tetris (Tetr.io)", "Puzzle", "🧱", "https://tetr.io"],
-      ["Wordle", "Puzzle", "🟩", "https://nytimes.com"],
-      ["Chess.com", "Puzzle", "♟️", "https://chess.com"],
-      ["Minesweeper Online", "Puzzle", "💣", "https://minesweeper.online"],
-      ["Cut the Rope", "Puzzle", "🍬", "https://poki.com"],
-      ["GeoGuessr Free", "Puzzle", "🌍", "https://geoguessr.com"],
-
-      // IDLE & TYCOON (7)
-      ["Cookie Clicker", "Idle", "🍪", "https://dashnet.org"],
-      ["Monkey Mart", "Idle", "🐒", "https://poki.com"],
-      ["Papa's Freezeria", "Idle", "🍨", "https://coolmathgames.com"],
-      ["Papa's Pizzeria", "Idle", "🍕", "https://coolmathgames.com"],
-      ["Tiny Fishing", "Idle", "🎣", "https://poki.com"],
-      ["Doge Miner 2", "Idle", "🐕", "https://dogeminer2.com"],
-      ["Idle Breakout", "Idle", "🧱", "https://coolmathgames.com"]
+    const GENRES = [
+      ["Racer", "racer", "#ef4444", "#38bdf8", 6],
+      ["Blaster", "shooter", "#a855f7", "#f43f5e", 6],
+      ["Runner", "runner", "#22c55e", "#f97316", 6],
+      ["Breaker", "breaker", "#06b6d4", "#eab308", 5],
+      ["Serpent", "snake", "#10b981", "#ef4444", 6],
+      ["Jetpack", "flappy", "#f59e0b", "#6366f1", 5],
+      ["Pong", "pong", "#ec4899", "#38bdf8", 6],
+      ["Asteroids", "asteroids", "#8b5cf6", "#f43f5e", 5],
+      ["Catcher", "catcher", "#14b8a6", "#facc15", 6],
+      ["Reflex", "whack", "#f43f5e", "#38bdf8", 6]
     ];
 
-    let allGames = catalogData.map((item, idx) => ({
-      id: "game_" + idx,
-      name: item[0],
-      cat: item[1],
-      icon: item[2],
-      url: item[3]
-    }));
+    const ALL_GAMES = [];
+    let gid = 1;
+    PREFIXES.forEach((prefix, pIdx) => {
+      GENRES.forEach(([label, engine, accent, enemy, spd]) => {
+        ALL_GAMES.push({
+          id: gid++,
+          title: `${prefix} ${label}`,
+          genre: label,
+          engine,
+          accent,
+          enemy,
+          speed: spd + (pIdx % 4)
+        });
+      });
+    });
 
-    // Load any custom user-added games
-    const savedCustom = JSON.parse(localStorage.getItem("shadow_custom_games") || "[]");
-    allGames = [...savedCustom, ...allGames];
+    let activeGenre = "All", sfxEnabled = true, tabs = [], activeTabId = null, nextTabNum = 1;
+    let filteredList = ALL_GAMES, renderedCount = 0;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-    let userFavourites = JSON.parse(localStorage.getItem("shadow_web_favs") || "null") || [
-      allGames.find(g => g.name === "Krunker.io"),
-      allGames.find(g => g.name === "1v1.LOL"),
-      allGames.find(g => g.name === "Shadow Fight"),
-      allGames.find(g => g.name === "Stickman Hook"),
-      allGames.find(g => g.name === "Slope"),
-      allGames.find(g => g.name === "Smash Karts")
-    ].filter(Boolean);
-
-    function saveFavourites() {
-      localStorage.setItem("shadow_web_favs", JSON.stringify(userFavourites));
-      renderFavouritesDock();
+    function playTone(freq, duration = 0.1, type = "sine") {
+      if (!sfxEnabled) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
     }
 
-    function toggleFavourite(e, gameId) {
-      e.stopPropagation();
-      const idx = userFavourites.findIndex(f => f.id === gameId);
-      if (idx >= 0) {
-        userFavourites.splice(idx, 1);
-      } else {
-        const g = allGames.find(x => x.id === gameId);
-        if (g) userFavourites.push(g);
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      const btn = document.getElementById("sfxBtn");
+      btn.textContent = sfxEnabled ? "🔊 FX" : "🔇 FX";
+      btn.classList.toggle("active", sfxEnabled);
+    }
+
+    function setTheme(key) {
+      const t = THEMES[key] || THEMES.void;
+      document.documentElement.style.setProperty("--accent", t.accent);
+      document.documentElement.style.setProperty("--accent-glow", t.glow);
+      document.documentElement.style.setProperty("--star-rgb", t.star);
+      playTone(620, 0.08);
+    }
+
+    // Starfield
+    const canvas = document.getElementById("starfield"), ctx = canvas.getContext("2d");
+    let stars = [];
+    function initStars() {
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      stars = Array.from({ length: 110 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.4 + 0.3, speed: Math.random() * 0.35 + 0.1, alpha: Math.random() * 0.65 + 0.2 }));
+    }
+    function animateStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const rgb = getComputedStyle(document.documentElement).getPropertyValue("--star-rgb").trim() || "255, 255, 255";
+      for (const s of stars) {
+        s.y -= s.speed;
+        if (s.y < 0) { s.y = canvas.height; s.x = Math.random() * canvas.width; }
+        ctx.fillStyle = `rgba(${rgb}, ${s.alpha})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
       }
-      saveFavourites();
+      requestAnimationFrame(animateStars);
     }
+    window.addEventListener("resize", initStars); initStars(); animateStars();
 
-    function renderFavouritesDock() {
-      const dock = document.getElementById("favouritesDock");
-      dock.innerHTML = `<div class="dock-label">★ Favourites</div>`;
-      userFavourites.forEach(g => {
-        const pill = document.createElement("div");
-        pill.className = "fav-pill";
-        pill.onclick = () => launchGame(g.id);
-        pill.innerHTML = `<span>${g.icon}</span><span>${g.name}</span>`;
-        dock.appendChild(pill);
+    // Blank Multi-Tab Manager
+    function getActiveTab() { return tabs.find(t => t.id === activeTabId) || tabs[0]; }
+    function saveCurrentTab() {
+      const t = getActiveTab();
+      if (!t) return;
+      const stage = document.getElementById("gameStage");
+      t.playing = stage.classList.contains("active");
+      t.gameId = stage.dataset.gameId ? Number(stage.dataset.gameId) : null;
+    }
+    function renderTabStrip() {
+      const strip = document.getElementById("tabStrip"), newBtn = document.getElementById("newTabBtn");
+      strip.querySelectorAll(".browser-tab").forEach(el => el.remove());
+      tabs.forEach(t => {
+        const el = document.createElement("div");
+        el.className = `browser-tab ${t.id === activeTabId ? "active" : ""}`;
+        el.onclick = () => switchTab(t.id);
+        if (tabs.length > 1) {
+          const closeSpan = document.createElement("span");
+          closeSpan.className = "tab-close"; closeSpan.textContent = "×";
+          closeSpan.onclick = (e) => { e.stopPropagation(); closeTab(t.id); };
+          el.appendChild(closeSpan);
+        }
+        strip.insertBefore(el, newBtn);
       });
     }
-
-    function renderFilterPills(tabId) {
-      const container = document.querySelector(`#pane-${tabId} .filter-pills`);
-      if (!container) return;
-      container.innerHTML = "";
-      sectionsList.forEach(sec => {
-        const count = sec.key === "All"
-          ? allGames.length
-          : allGames.filter(g => g.cat === sec.key).length;
-        const btn = document.createElement("button");
-        btn.className = "pill-btn" + (activeFilter === sec.key ? " active" : "");
-        btn.dataset.cat = sec.key;
-        btn.textContent = `${sec.icon} ${sec.label} (${count})`;
-        btn.onclick = () => setFilter(sec.key);
-        container.appendChild(btn);
-      });
-    }
-
-    function setFilter(cat) {
-      activeFilter = cat;
-      document.querySelectorAll(".pill-btn").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
-      renderGrid();
-    }
-
-    function handleSearch(val) {
-      searchQuery = val.toLowerCase().trim();
-      renderGrid();
-    }
-
-    function renderGrid() {
-      const grid = document.querySelector(`#pane-${activeTabId} .games-grid`);
-      if (!grid) return;
-
-      const list = allGames.filter(g => {
-        const matchesCat = activeFilter === "All" || g.cat === activeFilter;
-        const matchesSearch = !searchQuery || g.name.toLowerCase().includes(searchQuery) || g.cat.toLowerCase().includes(searchQuery);
-        return matchesCat && matchesSearch;
-      });
-
-      const frag = document.createDocumentFragment();
-      list.forEach(g => {
-        const card = document.createElement("div");
-        card.className = "game-card";
-        card.onclick = () => launchGame(g.id);
-        card.innerHTML = `
-          <span class="pin-btn" onclick="toggleFavourite(event, '${g.id}')" title="Pin to Favourites">★</span>
-          <div class="game-icon">${g.icon}</div>
-          <div class="game-name">${g.name}</div>
-          <div class="game-desc">${g.cat}</div>
-        `;
-        frag.appendChild(card);
-      });
-
-      grid.innerHTML = "";
-      grid.appendChild(frag);
-    }
-
-    function launchRandom() {
-      const pick = allGames[Math.floor(Math.random() * allGames.length)];
-      if (pick) launchGame(pick.id);
-    }
-
     function createTab() {
-      tabCounter++;
-      const id = "tab-" + tabCounter;
-      tabs.push({ id, title: "New Tab", gameId: null });
-
-      const tabEl = document.createElement("div");
-      tabEl.className = "tab";
-      tabEl.id = "btn-" + id;
-      tabEl.onclick = () => switchTab(id);
-      tabEl.innerHTML = `
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="6" fill="#000"/>
-          <ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-25 12 12)"/>
-        </svg>
-        <span class="tab-title" id="title-${id}">New Tab</span>
-        <span class="tab-close" onclick="closeTab(event, '${id}')">×</span>
-      `;
-      document.getElementById("tabBar").insertBefore(tabEl, document.getElementById("addTabBtn"));
-
-      const pane = document.createElement("div");
-      pane.className = "tab-pane";
-      pane.id = "pane-" + id;
-      pane.innerHTML = `
-        <div class="home-screen" id="home-${id}">
-          <div class="black-hole-wrapper">
-            <div class="accretion-ring"></div>
-            <div class="event-horizon"></div>
-          </div>
-          <h1 class="brand-title">SHADOW</h1>
-          <p class="brand-subtitle" id="sub-${id}">GAMES • ${allGames.length} TITLES ACROSS 14 SECTIONS</p>
-          <input class="search-box" type="text" placeholder="Search ${allGames.length} shooting, fighting, horror & web games..." oninput="handleSearch(this.value)" />
-          <div class="filter-pills"></div>
-          <div class="games-grid"></div>
-        </div>
-        <div class="game-stage" id="stage-${id}">
-          <div class="game-toolbar">
-            <span id="stageLabel-${id}">Playing Game</span>
-            <div style="display:flex; gap:8px;">
-              <button class="action-btn" id="extBtn-${id}">Open in New Window ↗</button>
-              <button class="action-btn" onclick="goHome()">← Back to Games</button>
-            </div>
-          </div>
-          <iframe class="game-frame" id="frame-${id}" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
-        </div>
-      `;
-      document.getElementById("viewportContainer").appendChild(pane);
-      switchTab(id);
-      renderFilterPills(id);
-      renderGrid();
-    }
-
-    function switchTab(id) {
+      if (activeTabId !== null) saveCurrentTab();
+      const id = nextTabNum++;
+      tabs.push({ id, playing: false, gameId: null });
       activeTabId = id;
-      document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
-
-      document.getElementById("btn-" + id)?.classList.add("active");
-      document.getElementById("pane-" + id)?.classList.add("active");
-
-      const tab = tabs.find(t => t.id === id);
-      const g = tab && tab.gameId ? allGames.find(x => x.id === tab.gameId) : null;
-      document.getElementById("addressDisplay").textContent = g ? g.url : "https://shadow.com";
-      if (!g) {
-        renderFilterPills(id);
-        renderGrid();
-      }
+      goLobby(false);
+      renderTabStrip();
+      playTone(560, 0.08);
     }
-
-    function closeTab(e, id) {
-      e.stopPropagation();
+    function switchTab(id) {
+      if (id === activeTabId) return;
+      saveCurrentTab();
+      activeTabId = id;
+      const t = getActiveTab();
+      if (t.playing && t.gameId) launchGame(t.gameId, false);
+      else goLobby(false);
+      renderTabStrip();
+      playTone(460, 0.06);
+    }
+    function closeTab(id) {
       if (tabs.length <= 1) return;
       const idx = tabs.findIndex(t => t.id === id);
-      tabs.splice(idx, 1);
-      document.getElementById("btn-" + id).remove();
-      document.getElementById("pane-" + id).remove();
-      if (activeTabId === id) switchTab(tabs[Math.max(0, idx - 1)].id);
+      tabs = tabs.filter(t => t.id !== id);
+      if (activeTabId === id) {
+        const next = tabs[Math.max(0, idx - 1)];
+        activeTabId = next.id;
+        if (next.playing && next.gameId) launchGame(next.gameId, false);
+        else goLobby(false);
+      }
+      renderTabStrip();
     }
 
-    function launchGame(gameId) {
-      const game = allGames.find(g => g.id === gameId);
-      const tab = tabs.find(t => t.id === activeTabId);
-      if (!game || !tab) return;
-
-      tab.gameId = gameId;
-      tab.title = game.name;
-      document.getElementById("title-" + tab.id).textContent = game.name;
-      document.getElementById("addressDisplay").textContent = game.url;
-      document.getElementById("home-" + tab.id).style.display = "none";
-      document.getElementById("stage-" + tab.id).style.display = "flex";
-      document.getElementById("stageLabel-" + tab.id).textContent = `${game.icon} ${game.name} (${game.cat}) — If blank due to site restrictions, click Open in New Window`;
-
-      const frame = document.getElementById("frame-" + tab.id);
-      frame.src = game.url;
-
-      const extBtn = document.getElementById("extBtn-" + tab.id);
-      extBtn.onclick = () => window.open(game.url, "_blank", "noopener,noreferrer");
+    // 1,000 Games Catalog & Full-View Stage
+    function buildGameHtml(g) {
+      return (ENGINES[g.engine] || ENGINES.racer)
+        .replace(/__TITLE__/g, g.title.toUpperCase())
+        .replace(/__ACCENT__/g, g.accent)
+        .replace(/__ENEMY__/g, g.enemy)
+        .replace(/__SPEED__/g, String(g.speed));
     }
 
-    function goHome() {
-      const tab = tabs.find(t => t.id === activeTabId);
-      if (!tab) return;
-      tab.gameId = null;
-      tab.title = "New Tab";
-      document.getElementById("title-" + tab.id).textContent = "New Tab";
-      document.getElementById("addressDisplay").textContent = "https://shadow.com";
-      document.getElementById("frame-" + tab.id).src = "about:blank";
-      document.getElementById("stage-" + tab.id).style.display = "none";
-      document.getElementById("home-" + tab.id).style.display = "flex";
-      renderFilterPills(tab.id);
-      renderGrid();
+    function launchGame(id, save = true) {
+      const g = ALL_GAMES.find(item => item.id === id) || ALL_GAMES[0];
+      const stage = document.getElementById("gameStage"), frame = document.getElementById("gameFrame");
+      document.getElementById("lobbyView").style.display = "none";
+      document.getElementById("lobbyBtn").classList.remove("active");
+      stage.dataset.gameId = g.id;
+      document.getElementById("stageTitle").textContent = `🎮 #${g.id} ${g.title} • ${g.genre}`;
+      stage.classList.add("active");
+      frame.srcdoc = buildGameHtml(g);
+      frame.onload = () => frame.contentWindow?.focus();
+      if (save) saveCurrentTab();
+      playTone(620, 0.1);
     }
 
-    function reloadTab() {
-      const tab = tabs.find(t => t.id === activeTabId);
-      if (tab && tab.gameId) {
-        const frame = document.getElementById("frame-" + tab.id);
-        frame.src = frame.src;
+    function goLobby(save = true) {
+      const stage = document.getElementById("gameStage");
+      stage.classList.remove("active");
+      stage.dataset.gameId = "";
+      document.getElementById("gameFrame").srcdoc = "";
+      document.getElementById("lobbyView").style.display = "flex";
+      document.getElementById("lobbyBtn").classList.add("active");
+      if (save) saveCurrentTab();
+    }
+
+    function reloadActiveGame() {
+      const id = Number(document.getElementById("gameStage").dataset.gameId);
+      if (id) launchGame(id, false);
+    }
+    function toggleFullscreenStage() {
+      const frame = document.getElementById("gameFrame");
+      if (!document.fullscreenElement) frame.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    function playRandomGame() { launchGame(Math.floor(Math.random() * ALL_GAMES.length) + 1); }
+
+    function renderGenrePills() {
+      const allGenres = ["All", ...GENRES.map(g => g[0])];
+      document.getElementById("genrePills").innerHTML = allGenres.map(genre =>
+        `<button class="genre-pill ${genre === activeGenre ? "active" : ""}" onclick="setGenre('${genre}')">${genre}</button>`
+      ).join("");
+    }
+    function setGenre(genre) {
+      activeGenre = genre;
+      renderGenrePills();
+      filterGames();
+      goLobby();
+      playTone(440, 0.06);
+    }
+
+    function appendMoreGames(batchSize = 120) {
+      const grid = document.getElementById("arcadeGrid");
+      const slice = filteredList.slice(renderedCount, renderedCount + batchSize);
+      if (!slice.length) return;
+      grid.insertAdjacentHTML("beforeend", slice.map(g => `
+        <div class="preset-card" onclick="launchGame(${g.id})">
+          <div class="preset-top">
+            <span>#${g.id} • ${g.genre}</span>
+            <span class="preset-dot" style="background:${g.accent};box-shadow:0 0 8px ${g.accent}"></span>
+          </div>
+          <div class="preset-title">${g.title}</div>
+          <button class="preset-btn">▶ Play</button>
+        </div>
+      `).join(""));
+      renderedCount += slice.length;
+    }
+
+    function handleScrollLoad() {
+      const scroller = document.getElementById("gamesScroll");
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 300) {
+        appendMoreGames(120);
       }
     }
 
-    function openAddModal() {
-      document.getElementById("addModal").style.display = "flex";
+    function filterGames() {
+      const q = document.getElementById("gameSearch").value.trim().toLowerCase();
+      filteredList = ALL_GAMES.filter(g => {
+        const matchGenre = activeGenre === "All" || g.genre === activeGenre;
+        const matchQuery = !q || g.title.toLowerCase().includes(q) || g.genre.toLowerCase().includes(q) || (`#${g.id}`).includes(q);
+        return matchGenre && matchQuery;
+      });
+      document.getElementById("arcadeGrid").innerHTML = "";
+      renderedCount = 0;
+      appendMoreGames(150);
     }
 
-    function closeAddModal() {
-      document.getElementById("addModal").style.display = "none";
-    }
+    ["keydown", "keyup"].forEach(ev => window.addEventListener(ev, (e) => {
+      const stage = document.getElementById("gameStage"), frame = document.getElementById("gameFrame");
+      if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      if (stage?.classList.contains("active") && frame?.contentWindow && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "w", "a", "s", "d", "W", "A", "S", "D"].includes(e.key)) {
+        e.preventDefault();
+        frame.contentWindow.dispatchEvent(new KeyboardEvent(ev, { key: e.key, code: e.code, keyCode: e.keyCode, bubbles: true }));
+      }
+    }));
 
-    function saveCustomGame() {
-      const name = document.getElementById("customName").value.trim();
-      let url = document.getElementById("customUrl").value.trim();
-      const cat = document.getElementById("customCat").value;
-      if (!name || !url) return;
-      if (!url.startsWith("http")) url = "https://" + url;
-
-      const secObj = sectionsList.find(s => s.key === cat);
-      const newGame = {
-        id: "custom_" + Date.now(),
-        name,
-        cat,
-        icon: secObj ? secObj.icon : "🎮",
-        url
-      };
-
-      savedCustom.unshift(newGame);
-      localStorage.setItem("shadow_custom_games", JSON.stringify(savedCustom));
-      allGames.unshift(newGame);
-
-      document.getElementById("customName").value = "";
-      document.getElementById("customUrl").value = "";
-      closeAddModal();
-      renderFilterPills(activeTabId);
-      renderGrid();
-    }
-
-    renderFavouritesDock();
+    renderGenrePills();
+    filterGames();
     createTab();
   </script>
 </body>
